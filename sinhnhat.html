@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiệp Sinh Nhật Popup 3D</title>
+    <!-- Tải Tailwind CSS cho bố cục và tiện ích cơ bản -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Google Fonts: Playfair Display cho tiêu đề sang trọng, Dancing Script cho chữ viết tay và Be Vietnam Pro cho nội dung -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;1,400&family=Dancing+Script:wght@700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+    <!-- Tải Tone.js để tạo âm thanh sột soạt của giấy và giai điệu sinh nhật mà không cần file âm thanh ngoài -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        /* Định nghĩa biến màu sắc và kích thước chuẩn */
+        :root {
+            --card-width: 340px;
+            --card-height: 460px;
+            --paper-cream: #fdfbf7;
+            --paper-inner: #fff9f2;
+            --cover-red: #b91c1c;
+            --cover-dark-red: #7f1d1d;
+            --gold-foil: #d4af37;
+            --gold-light: #fef08a;
+            --fold-crease: rgba(0, 0, 0, 0.12);
+        }
+
+        /* Điều chỉnh kích thước thiệp linh hoạt cho màn hình lớn và nhỏ */
+        @media (min-width: 640px) {
+            :root {
+                --card-width: 400px;
+                --card-height: 540px;
+            }
+        }
+        @media (max-width: 380px) {
+            :root {
+                --card-width: 290px;
+                --card-height: 410px;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at center, #2d2424 0%, #161111 100%);
+            font-family: 'Be Vietnam Pro', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: #fff;
+        }
+
+        /* Hiệu ứng vân giấy (Paper Grain Texture) bằng SVG inline nhẹ */
+        .paper-texture {
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.06'/%3E%3C/svg%3E");
+        }
+
+        /* Sân khấu 3D chứa tấm thiệp */
+        .scene {
+            width: var(--card-width);
+            height: var(--card-height);
+            perspective: 2200px;
+            position: relative;
+            z-index: 10;
+            transition: transform 0.85s cubic-bezier(0.34, 1.4, 0.64, 1);
+            touch-action: none; /* Ngăn cuộn trang khi vuốt xoay thiệp 3D trên điện thoại */
+        }
+
+        /* Vật thể thiệp 3D */
+        .card-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            /* Góc nghiêng mặc định khi thiệp đóng */
+            transform: rotateX(12deg) rotateY(-4deg);
+            transition: transform 0.8s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: grab;
+        }
+
+        .card-container:active {
+            cursor: grabbing;
+        }
+
+        /* Khi mở thiệp, đặt mặt thiệp nằm nghiêng 52deg như đặt trên bàn để thấy rõ bánh kem dựng đứng 90deg */
+        .scene.is-open .card-container {
+            transform: rotateX(52deg) rotateY(0deg);
+        }
+
+        /* ================= TRANG PHẢI (MẶT ĐẾ BÊN TRONG) ================= */
+        .card-right-base {
+            position: absolute;
+            inset: 0;
+            background-color: var(--paper-inner);
+            border-radius: 4px 14px 14px 4px;
+            box-shadow: 
+                15px 25px 35px rgba(0, 0, 0, 0.55),
+                inset 12px 0 20px -10px rgba(0, 0, 0, 0.15);
+            transform-style: preserve-3d;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 24px;
+            border: 1px solid #e6dccf;
+        }
+
+        /* Nếp gấp rãnh giữa (Center Gutter Fold) */
+        .gutter-crease {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 16px;
+            background: linear-gradient(to right, rgba(0,0,0,0.18), rgba(0,0,0,0.03) 60%, transparent);
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        /* ================= BÌA THỨP & TRANG TRÁI BÊN TRONG ================= */
+        .card-flap {
+            position: absolute;
+            inset: 0;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            /* Đường cong chuyển động mô phỏng độ cứng và quán tính của giấy bìa */
+            transition: transform 1.25s cubic-bezier(0.32, 0.72, 0.28, 1.04);
+            z-index: 30;
+        }
+
+        .scene.is-open .card-flap {
+            transform: rotateY(-172deg);
+        }
+
+        /* Mặt ngoài của bìa trước (Front Cover) */
+        .cover-front {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            background: linear-gradient(135deg, var(--cover-red) 0%, var(--cover-dark-red) 100%);
+            border-radius: 4px 14px 14px 4px;
+            box-shadow: 
+                8px 15px 30px rgba(0, 0, 0, 0.45),
+                inset 2px 0 4px rgba(255, 255, 255, 0.25),
+                inset -2px -2px 6px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 28px;
+            border: 1px solid #631313;
+        }
+
+        /* Đường dập nổi (Emboss) & Khung viền ép kim trên bìa */
+        .cover-border {
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--gold-foil);
+            border-radius: 8px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-shadow: 
+                inset 0 0 15px rgba(212, 175, 55, 0.2),
+                0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .cover-border::before {
+            content: '';
+            position: absolute;
+            inset: 6px;
+            border: 1px dashed rgba(212, 175, 55, 0.6);
+            border-radius: 4px;
+        }
+
+        /* Chữ ép kim vàng HAPPY BIRTHDAY */
+        .gold-foil-text {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            text-align: center;
+            letter-spacing: 0.12em;
+            line-height: 1.25;
+            background: linear-gradient(
+                135deg,
+                #bf953f 0%,
+                #fcf6ba 25%,
+                #b38728 50%,
+                #fbf5b7 75%,
+                #aa771c 100%
+            );
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.45));
+        }
+
+        /* Gáy thiệp dập rãnh (Spine Crease) */
+        .cover-spine {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 12px;
+            width: 3px;
+            background: linear-gradient(to right, rgba(0,0,0,0.4), rgba(255,255,255,0.15));
+            z-index: 5;
+        }
+
+        /* Mặt trong của bìa trái (Inside Left Page) */
+        .cover-inside-left {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            transform: rotateY(180deg);
+            background-color: var(--paper-cream);
+            border-radius: 14px 4px 4px 14px;
+            box-shadow: 
+                -10px 20px 30px rgba(0, 0, 0, 0.35),
+                inset -12px 0 20px -10px rgba(0, 0, 0, 0.12);
+            padding: 28px 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border: 1px solid #e6dccf;
+            color: #4a3525;
+        }
+
+        /* ================= CƠ CHẾ POPUP BÁNH KEM GIẤY 3D Ở GIỮA ================= */
+        /* Đặt tại nửa trên của rãnh gấp giữa (top: 34%) để nhường không gian cho lời chúc bên dưới */
+        .popup-stage {
+            position: absolute;
+            top: 34%;
+            left: 0;
+            width: 220px;
+            height: 220px;
+            margin-left: -110px;
+            margin-top: -110px;
+            transform-style: preserve-3d;
+            pointer-events: none;
+            z-index: 25;
+        }
+
+        /* Khối bánh kem dựng đứng vuông góc 90 độ so với mặt thiệp mở */
+        .paper-cake-assembly {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            /* Trục bản lề nằm ở đáy bánh (bottom center), ban đầu gập phẳng nằm trên mặt giấy (0deg) */
+            transform-origin: 50% 88% 0px;
+            transform: rotateX(0deg) scaleY(0.05) translateZ(1px);
+            opacity: 0;
+            transition: 
+                transform 1.15s cubic-bezier(0.28, 1.32, 0.48, 1) 0.15s,
+                opacity 0.25s ease 0.12s;
+        }
+
+        .scene.is-open .paper-cake-assembly {
+            /* Vuông góc 90 độ (-90deg) trực tiếp với mặt phẳng thiệp bên trong! */
+            transform: rotateX(-90deg) scaleY(1) translateZ(2px);
+            opacity: 1;
+        }
+
+        /* Đế giấy ren vàng ánh kim (Gold Lace Doily) nằm phẳng ngay trên mặt thiệp */
+        .gold-doily-base {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 196px;
+            height: 196px;
+            margin-left: -98px;
+            margin-top: -12px;
+            transform: translateZ(2px);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.6s ease 0.35s;
+            filter: drop-shadow(0 3px 5px rgba(146, 64, 14, 0.3));
+        }
+
+        .scene.is-open .gold-doily-base {
+            opacity: 1;
+        }
+
+        /* ================= KHỐI BÁNH KEM 3D ĐA DIỆN THỰC THỤ (NHÌN ĐƯỢC TỪ MỌI GÓC) ================= */
+        .cake-3d-root {
+            position: absolute;
+            bottom: 26px;
+            left: 50%;
+            width: 0;
+            height: 0;
+            transform-style: preserve-3d;
+        }
+
+        /* Tầng 1 (Tầng dưới đường kính ~150px, cao 54px) */
+        .tier1-3d {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            transform-style: preserve-3d;
+        }
+
+        /* Mặt đỉnh tầng 1 (Nhìn từ trên xuống sẽ thấy mặt tròn trắng rắc cốm rực rỡ!) */
+        .tier1-top-cap {
+            position: absolute;
+            width: 152px;
+            height: 152px;
+            left: -76px;
+            top: -54px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffffff 65%, #f1f5f9 100%);
+            border: 3px solid #f59e0b;
+            transform-origin: center center;
+            transform: translateY(-76px) rotateX(90deg);
+            box-shadow: inset 0 0 12px rgba(245, 158, 11, 0.25);
+        }
+
+        /* Thành bên của tầng 1 (8 mặt ghép thành khối trụ 3D) */
+        .tier1-wall {
+            position: absolute;
+            width: 64px;
+            height: 54px;
+            left: -32px;
+            top: -54px;
+            transform-origin: center center;
+            backface-visibility: visible;
+            overflow: hidden;
+            border-left: 1px solid rgba(15, 23, 42, 0.08);
+            border-right: 1px solid rgba(15, 23, 42, 0.08);
+        }
+
+        /* Tầng 2 (Tầng trên đường kính ~108px, cao 48px, đặt trên đỉnh tầng 1) */
+        .tier2-3d {
+            position: absolute;
+            bottom: 54px;
+            left: 0;
+            transform-style: preserve-3d;
+        }
+
+        /* Mặt đỉnh tầng 2 (Nhìn từ trên xuống thấy hoa tuyết xanh & chóp cầu vồng) */
+        .tier2-top-cap {
+            position: absolute;
+            width: 108px;
+            height: 108px;
+            left: -54px;
+            top: -48px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffffff 70%, #e0f2fe 100%);
+            border: 2px solid #cbd5e1;
+            transform-origin: center center;
+            transform: translateY(-54px) rotateX(90deg);
+        }
+
+        /* Thành bên của tầng 2 (8 mặt ghép thành khối trụ 3D) */
+        .tier2-wall {
+            position: absolute;
+            width: 46px;
+            height: 56px;
+            left: -23px;
+            top: -56px;
+            transform-origin: center center;
+            backface-visibility: visible;
+            overflow: visible;
+            border-left: 1px solid rgba(15, 23, 42, 0.07);
+            border-right: 1px solid rgba(15, 23, 42, 0.07);
+        }
+
+        /* Chóp trang trí xoáy cầu vồng & nến 3D chữ thập (Cross-plane 3D) trên đỉnh tầng 2 */
+        .topper-3d-group {
+            position: absolute;
+            bottom: 102px;
+            left: 0;
+            transform-style: preserve-3d;
+        }
+
+        .topper-plane-1 {
+            position: absolute;
+            width: 76px;
+            height: 72px;
+            left: -38px;
+            top: -72px;
+            transform: rotateY(0deg);
+            filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.18));
+        }
+
+        .topper-plane-2 {
+            position: absolute;
+            width: 76px;
+            height: 72px;
+            left: -38px;
+            top: -72px;
+            transform: rotateY(90deg);
+            filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.18));
+        }
+
+        /* Ngọn lửa giấy trên đỉnh cây nến đỏ */
+        .paper-flame {
+            transform-origin: 42px 16px;
+            animation: flameSway 1.4s infinite alternate ease-in-out;
+        }
+
+        @keyframes flameSway {
+            0% { transform: scale(0.95) rotate(-3deg); opacity: 0.92; }
+            50% { transform: scale(1.06) rotate(2deg); opacity: 1; }
+            100% { transform: scale(0.98) rotate(-2deg); opacity: 0.95; }
+        }
+
+        /* Dây cờ giấy (Paper Bunting) giăng ngang phía trên khi mở */
+        .paper-bunting {
+            position: absolute;
+            top: 22px;
+            left: 16px;
+            right: 16px;
+            height: 36px;
+            display: flex;
+            justify-content: space-around;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(-10px) scaleY(0.5);
+            transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.45s;
+        }
+
+        .scene.is-open .paper-bunting {
+            opacity: 1;
+            transform: translateY(0) scaleY(1);
+        }
+
+        .bunting-flag {
+            width: 0;
+            height: 0;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-top: 22px solid var(--flag-color);
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.15));
+            transform-origin: top center;
+        }
+
+        .bunting-flag:nth-child(odd) { transform: rotate(-4deg); }
+        .bunting-flag:nth-child(even) { transform: rotate(4deg); }
+
+        /* ================= NỘI DUNG LỜI CHÚC BÊN TRONG ================= */
+        .wish-content {
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.7s ease 0.5s;
+        }
+
+        .scene.is-open .wish-content {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .handwriting-title {
+            font-family: 'Dancing Script', cursive;
+            color: #b91c1c;
+        }
+
+        /* Canvas pháo giấy chúc mừng */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Hiệu ứng nhấp nháy nhẹ cho hướng dẫn */
+        @keyframes pulseHint {
+            0%, 100% { opacity: 0.75; transform: translateY(0); }
+            50% { opacity: 1; transform: translateY(-4px); }
+        }
+        .hint-badge {
+            animation: pulseHint 2.2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Canvas hiển thị pháo giấy cắt hình khi mở thiệp -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Dòng hướng dẫn phía trên -->
+    <div id="top-instruction" class="mb-5 text-center z-20 transition-opacity duration-500 px-4">
+        <span id="hint-text" class="hint-badge inline-block px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-amber-200 text-xs sm:text-sm tracking-wide shadow-lg">
+            ✨ Chạm vào tấm thiệp để mở ✨
+        </span>
+    </div>
+
+    <!-- Sân khấu 3D chứa tấm thiệp -->
+    <div id="card-scene" class="scene">
+        <div id="card-container" class="card-container" role="button" tabindex="0" aria-label="Mở thiệp sinh nhật">
+            
+            <!-- 1. TRANG PHẢI BÊN TRONG (Nền đế của thiệp) -->
+            <div class="card-right-base paper-texture">
+                <!-- Rãnh gấp giữa -->
+                <div class="gutter-crease"></div>
+
+                <!-- Dây cờ giấy trang trí phía trên trang phải -->
+                <div class="paper-bunting">
+                    <div class="bunting-flag" style="--flag-color: #ef4444;"></div>
+                    <div class="bunting-flag" style="--flag-color: #f59e0b;"></div>
+                    <div class="bunting-flag" style="--flag-color: #10b981;"></div>
+                    <div class="bunting-flag" style="--flag-color: #3b82f6;"></div>
+                    <div class="bunting-flag" style="--flag-color: #ec4899;"></div>
+                    <div class="bunting-flag" style="--flag-color: #eab308;"></div>
+                </div>
+
+                <!-- Khu vực lời chúc canh hẳn về bên phải để không bao giờ bị bánh kem ở giữa che chữ -->
+                <div class="wish-content text-right mt-auto pt-4 pb-3 pl-16 sm:pl-24 pr-2 relative z-10 bg-gradient-to-t from-[#fff9f2] via-[#fff9f2]/95 to-transparent rounded-b-xl">
+                    <h2 class="handwriting-title text-2xl sm:text-3xl font-bold mb-1.5">
+                        Mừng Sinh Nhật Me!
+                    </h2>
+                    <p id="custom-wish-display" class="text-stone-700 text-xs sm:text-sm leading-relaxed font-normal">
+                        Mừng Me tuổi mới, sức khỏe dồi dào và luôn hạnh phúc bên gia đình!
+                    </p>
+                </div>
+            </div>
+
+            <!-- 2. KHỐI BÁNH KEM GIẤY POPUP 3D Ở NỬA TRÊN RÃNH GẤP GIỮA -->
+            <div class="popup-stage">
+                <!-- Đế lót ren vàng ánh kim nằm phẳng sát mặt giấy -->
+                <svg class="gold-doily-base" viewBox="0 0 220 220" fill="none">
+                    <defs>
+                        <radialGradient id="goldLaceGrad" cx="50%" cy="50%" r="50%">
+                            <stop offset="40%" stop-color="#eab308"/>
+                            <stop offset="75%" stop-color="#facc15"/>
+                            <stop offset="100%" stop-color="#ca8a04"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="110" cy="110" r="98" stroke="url(#goldLaceGrad)" stroke-width="5" stroke-dasharray="4 3"/>
+                    <circle cx="110" cy="110" r="89" stroke="#fde047" stroke-width="3" stroke-dasharray="6 4"/>
+                    <circle cx="110" cy="110" r="80" stroke="#ca8a04" stroke-width="4" stroke-dasharray="3 3"/>
+                </svg>
+
+                <!-- Khối bánh kem dựng đứng vuông góc 90 độ so với mặt thiệp -->
+                <div class="paper-cake-assembly">
+                    <div id="cake-3d-root" class="cake-3d-root">
+                        <!-- Tầng 1 (Khối trụ 8 mặt + Mặt đỉnh tròn rắc cốm) -->
+                        <div id="tier1-3d" class="tier1-3d">
+                            <div class="tier1-top-cap">
+                                <svg viewBox="0 0 152 152" class="w-full h-full">
+                                    <!-- Vòng cốm màu rắc trên mặt tầng 1 -->
+                                    <circle cx="28" cy="76" r="2.5" fill="#f43f5e"/>
+                                    <circle cx="42" cy="40" r="2.5" fill="#38bdf8"/>
+                                    <circle cx="76" cy="24" r="2.5" fill="#eab308"/>
+                                    <circle cx="112" cy="38" r="2.5" fill="#a855f7"/>
+                                    <circle cx="126" cy="76" r="2.5" fill="#22c55e"/>
+                                    <circle cx="110" cy="114" r="2.5" fill="#f97316"/>
+                                    <circle cx="76" cy="128" r="2.5" fill="#38bdf8"/>
+                                    <circle cx="40" cy="112" r="2.5" fill="#f43f5e"/>
+                                    <rect x="34" y="56" width="6" height="2.5" rx="1" transform="rotate(25 34 56)" fill="#22c55e"/>
+                                    <rect x="58" y="30" width="6" height="2.5" rx="1" transform="rotate(-15 58 30)" fill="#f97316"/>
+                                    <rect x="94" y="30" width="6" height="2.5" rx="1" transform="rotate(35 94 30)" fill="#38bdf8"/>
+                                    <rect x="118" y="56" width="6" height="2.5" rx="1" transform="rotate(-25 118 56)" fill="#eab308"/>
+                                    <rect x="116" y="96" width="6" height="2.5" rx="1" transform="rotate(20 116 96)" fill="#a855f7"/>
+                                    <rect x="92" y="120" width="6" height="2.5" rx="1" transform="rotate(-30 92 120)" fill="#f43f5e"/>
+                                    <rect x="56" y="120" width="6" height="2.5" rx="1" transform="rotate(15 56 120)" fill="#22c55e"/>
+                                    <rect x="32" y="94" width="6" height="2.5" rx="1" transform="rotate(-20 32 94)" fill="#eab308"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Tầng 2 (Khối trụ 8 mặt + Mặt đỉnh hoa tuyết xanh) -->
+                        <div id="tier2-3d" class="tier2-3d">
+                            <div class="tier2-top-cap">
+                                <svg viewBox="0 0 108 108" class="w-full h-full">
+                                    <circle cx="54" cy="20" r="6" fill="#bae6fd" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="2 2"/>
+                                    <circle cx="84" cy="36" r="6" fill="#bae6fd" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="2 2"/>
+                                    <circle cx="84" cy="72" r="6" fill="#bae6fd" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="2 2"/>
+                                    <circle cx="54" cy="88" r="6" fill="#bae6fd" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="2 2"/>
+                                    <circle cx="24" cy="72" r="6" fill="#bae6fd" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="2 2"/>
+                                    <circle cx="24" cy="36" r="6" fill="#bae6fd" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="2 2"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Chóp xoáy cầu vồng & nến 3D chữ thập (Luôn hiện rõ từ cả 4 hướng lẫn từ trên xuống) -->
+                        <div class="topper-3d-group">
+                            <svg class="topper-plane-1" viewBox="0 0 84 80" fill="none">
+                                <path d="M42,68 L14,58 C10,48 16,42 24,44 C20,34 28,30 34,34 L42,40 Z" fill="#fb7185" stroke="#e11d48" stroke-width="0.8"/>
+                                <path d="M42,64 L18,54 C16,48 22,45 28,47 L42,52 Z" fill="#facc15"/>
+                                <path d="M42,58 L24,48 C23,42 29,40 34,42 L42,46 Z" fill="#34d399"/>
+                                <path d="M42,68 L70,58 C74,48 68,42 60,44 C64,34 56,30 50,34 L42,40 Z" fill="#f97316" stroke="#c2410c" stroke-width="0.8"/>
+                                <path d="M42,64 L66,54 C68,48 62,45 56,47 L42,52 Z" fill="#38bdf8"/>
+                                <path d="M42,58 L60,48 C61,42 55,40 50,42 L42,46 Z" fill="#a855f7"/>
+                                <path d="M24,68 C22,56 30,52 42,54 C54,52 62,56 60,68 Z" fill="#f43f5e"/>
+                                <path d="M28,60 C27,50 33,46 42,48 C51,46 57,50 56,60 Z" fill="#fbbf24"/>
+                                <path d="M32,52 C31,42 36,38 42,40 C48,38 53,42 52,52 Z" fill="#2dd4bf"/>
+                                <path d="M36,44 C35,36 38,32 42,34 C46,32 49,36 48,44 Z" fill="#38bdf8"/>
+                                <rect x="39" y="18" width="6" height="20" rx="1.5" fill="#ef4444" stroke="#b91c1c" stroke-width="0.8"/>
+                                <line x1="39" y1="23" x2="45" y2="21" stroke="#fca5a5" stroke-width="1.2"/>
+                                <line x1="39" y1="29" x2="45" y2="27" stroke="#fca5a5" stroke-width="1.2"/>
+                                <g class="paper-flame">
+                                    <path d="M42,3 C46,9 47,14 42,17 C37,14 38,9 42,3 Z" fill="#f59e0b"/>
+                                    <path d="M42,7 C44,10 44.5,13.5 42,15.5 C39.5,13.5 40,10 42,7 Z" fill="#fef08a"/>
+                                </g>
+                            </svg>
+
+                            <svg class="topper-plane-2" viewBox="0 0 84 80" fill="none">
+                                <path d="M42,68 L14,58 C10,48 16,42 24,44 C20,34 28,30 34,34 L42,40 Z" fill="#f97316" stroke="#c2410c" stroke-width="0.8"/>
+                                <path d="M42,64 L18,54 C16,48 22,45 28,47 L42,52 Z" fill="#38bdf8"/>
+                                <path d="M42,58 L24,48 C23,42 29,40 34,42 L42,46 Z" fill="#a855f7"/>
+                                <path d="M42,68 L70,58 C74,48 68,42 60,44 C64,34 56,30 50,34 L42,40 Z" fill="#fb7185" stroke="#e11d48" stroke-width="0.8"/>
+                                <path d="M42,64 L66,54 C68,48 62,45 56,47 L42,52 Z" fill="#facc15"/>
+                                <path d="M42,58 L60,48 C61,42 55,40 50,42 L42,46 Z" fill="#34d399"/>
+                                <path d="M24,68 C22,56 30,52 42,54 C54,52 62,56 60,68 Z" fill="#f43f5e"/>
+                                <path d="M28,60 C27,50 33,46 42,48 C51,46 57,50 56,60 Z" fill="#fbbf24"/>
+                                <path d="M32,52 C31,42 36,38 42,40 C48,38 53,42 52,52 Z" fill="#2dd4bf"/>
+                                <path d="M36,44 C35,36 38,32 42,34 C46,32 49,36 48,44 Z" fill="#38bdf8"/>
+                                <rect x="39" y="18" width="6" height="20" rx="1.5" fill="#ef4444" stroke="#b91c1c" stroke-width="0.8"/>
+                                <g class="paper-flame">
+                                    <path d="M42,3 C46,9 47,14 42,17 C37,14 38,9 42,3 Z" fill="#f59e0b"/>
+                                    <path d="M42,7 C44,10 44.5,13.5 42,15.5 C39.5,13.5 40,10 42,7 Z" fill="#fef08a"/>
+                                </g>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. TỜ BÌA LẬT (Mặt ngoài ghi HAPPY BIRTHDAY & Mặt trong bên trái) -->
+            <div class="card-flap">
+                
+                <!-- MẶT NGOÀI BÌA THỨP -->
+                <div class="cover-front paper-texture">
+                    <!-- Rãnh gáy thiệp -->
+                    <div class="cover-spine"></div>
+
+                    <div class="cover-border">
+                        <!-- Họa tiết vương miện / ngôi sao ép kim phía trên -->
+                        <div class="mb-5 text-amber-300/90">
+                            <svg class="w-12 h-12 sm:w-14 sm:h-14 drop-shadow-md" viewBox="0 0 64 64" fill="none">
+                                <path d="M32 6L38.5 22L56 23.5L42.5 35L46.5 52L32 43L17.5 52L21.5 35L8 23.5L25.5 22L32 6Z" stroke="url(#goldGrad)" stroke-width="2.5" fill="rgba(253, 224, 71, 0.12)"/>
+                                <circle cx="32" cy="31" r="4" fill="url(#goldGrad)"/>
+                                <defs>
+                                    <linearGradient id="goldGrad" x1="8" y1="6" x2="56" y2="52" gradientUnits="userSpaceOnUse">
+                                        <stop stop-color="#fef08a"/>
+                                        <stop offset="0.5" stop-color="#d4af37"/>
+                                        <stop offset="1" stop-color="#fef08a"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                        </div>
+
+                        <!-- Dòng chữ chính HAPPY BIRTHDAY ép kim nổi bật -->
+                        <h1 class="gold-foil-text text-3xl sm:text-4xl uppercase tracking-widest">
+                            HAPPY<br>BIRTHDAY
+                        </h1>
+
+                        <!-- Họa tiết trang trí nhỏ phía dưới -->
+                        <div class="mt-6 flex items-center gap-3 text-amber-300/80 text-xs tracking-[0.25em] uppercase">
+                            <span>✦</span>
+                            <span>Special Day</span>
+                            <span>✦</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MẶT TRONG BÌA TRÁI (Khi lật mở thiệp: Khung ảnh lớn chạm sát mép bánh kem + lời chúc bên dưới) -->
+                <div class="cover-inside-left paper-texture">
+                    <div class="wish-content w-full h-full border border-amber-900/15 rounded-lg p-3 sm:p-4 flex flex-col justify-between items-start text-left">
+                        <!-- Khung ảnh phóng to chạm sát mép bánh kem ở rãnh giữa -->
+                        <div class="w-[74%] sm:w-[75%] bg-white p-2 pb-3 rounded shadow-md border border-amber-900/15 -rotate-2 transform transition-transform hover:rotate-0">
+                            <div class="relative w-full aspect-[4/3] bg-stone-100 rounded-xs overflow-hidden border border-stone-200">
+                                <img id="birthday-photo-frame"
+                                     src=""
+                                     alt="Ảnh kỷ niệm sinh nhật"
+                                     onerror="this.onerror=null; this.src='https://placehold.co/300x225/fef3c7/b45309?text=Anh+Ky+Niem';"
+                                     class="w-full h-full object-cover" />
+                                <!-- Miếng băng dính trang trí góc trên -->
+                                <div class="absolute -top-1 left-1/2 -translate-x-1/2 w-10 h-3 bg-amber-200/85 rotate-1"></div>
+                            </div>
+                        </div>
+
+                        <!-- Giữ nguyên lời chúc trang trái ở nửa dưới, căn gọn về bên trái để không bị bánh kem che chữ -->
+                        <div class="w-[68%] sm:w-[70%] mt-auto pt-2">
+                            <h3 class="handwriting-title text-xl sm:text-2xl mb-1.5">HAPPY BIRTHDAY<BR>★ ★ ★ ★ ★ ★ ★ ★</h3>
+                            <!--<p class="text-[11px] sm:text-xs leading-relaxed text-stone-600 italic">
+                                "Mỗi năm thêm một tuổi là thêm một hành trình tuyệt vời. Mong mọi điều ước hôm nay của bạn đều trở thành hiện thực!"
+                            </p>
+                            <div class="mt-2.5 text-[10px] text-stone-400 tracking-widest uppercase">
+                                ★ ★ ★-->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Thanh điều khiển bên dưới để đóng/mở thiệp hoặc thổi nến -->
+    <div id="controls-bar" class="mt-8 z-20 flex flex-wrap items-center justify-center gap-3 px-4">
+        <button id="toggle-card-btn" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white text-sm font-medium shadow-lg shadow-red-950/50 border border-red-400/30 transition transform active:scale-95 flex items-center gap-2">
+            <span id="btn-icon">📖</span>
+            <span id="btn-text">Mở thiệp</span>
+        </button>
+
+        <button id="blow-candles-btn" class="hidden px-4 py-2.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-sm font-medium border border-amber-400/30 transition transform active:scale-95 backdrop-blur-sm">
+            🎂 Thổi nến
+        </button>
+    </div>
+
+    <script>
+        // =========================================================================
+        // CHÈN LINK ẢNH CỦA BẠN VÀO DÒNG DƯỚI ĐÂY (Nằm giữa hai dấu nháy đơn ''):
+        const CUSTOM_PHOTO_URL = 'https://i.ibb.co/WW3gKSyt/1786542265856-3683521096262361823-g8271468691295516427-de0f9902b23a48804d612d874efa0468.jpg';
+        // =========================================================================
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Gán link ảnh từ biến CUSTOM_PHOTO_URL vào khung ảnh bên trái
+            const photoFrameEl = document.getElementById('birthday-photo-frame');
+            if (photoFrameEl) {
+                photoFrameEl.src = CUSTOM_PHOTO_URL;
+            }
+
+            // Khai báo các phần tử DOM chính
+            const cardScene = document.getElementById('card-scene');
+            const cardContainer = document.getElementById('card-container');
+            const toggleCardBtn = document.getElementById('toggle-card-btn');
+            const btnText = document.getElementById('btn-text');
+            const btnIcon = document.getElementById('btn-icon');
+            const topInstruction = document.getElementById('top-instruction');
+            const hintText = document.getElementById('hint-text');
+            const blowCandlesBtn = document.getElementById('blow-candles-btn');
+
+            let isOpen = false;
+            let candlesLit = true;
+            let audioInitialized = false;
+            let paperNoiseSynth = null;
+            let melodySynth = null;
+            let melodyLoopTimer = null;
+
+            // Biến lưu góc xoay 3D tương tác (chuột & cảm ứng)
+            let rotX = 12;
+            let rotY = -4;
+            let isDragging = false;
+            let hasDragged = false;
+            let startX = 0;
+            let startY = 0;
+
+            /**
+             * Dựng các mặt thành bánh 3D vây quanh 360 độ cho cả 2 tầng bánh
+             * Giúp bánh kem có khối đặc 3D, xoay nhìn từ trên xuống hay ngang đều thấy trọn vẹn
+             */
+            function build3DCakeWalls() {
+                const tier1El = document.getElementById('tier1-3d');
+                const tier2El = document.getElementById('tier2-3d');
+                const sides = 8;
+
+                // Bán kính mặt tiếp tuyến trong của hình bát giác (r = w / (2 * tan(pi/8)))
+                const r1 = 74;
+                const r2 = 52;
+
+                for (let i = 0; i < sides; i++) {
+                    const angle = i * (360 / sides);
+                    // Tạo độ sáng tối tự nhiên theo góc chiếu sáng
+                    const shade = i % 2 === 0 ? 1 : 0.92;
+
+                    // Tạo từng mặt thành tầng 1 (Kem chảy cam, sọc xanh pastel, đáy tím rắc cốm)
+                    const wall1 = document.createElement('div');
+                    wall1.className = 'tier1-wall';
+                    wall1.style.transform = `rotateY(${angle}deg) translateZ(${r1}px)`;
+                    wall1.style.filter = `brightness(${shade})`;
+                    wall1.innerHTML = `
+                        <svg viewBox="0 0 64 54" preserveAspectRatio="none" class="w-full h-full block">
+                            <rect x="0" y="0" width="64" height="18" fill="#bae6fd"/>
+                            <rect x="0" y="18" width="64" height="18" fill="#76c7c0"/>
+                            <rect x="0" y="36" width="64" height="18" fill="#9370db"/>
+                            <!-- Kem chảy vàng cam -->
+                            <path d="M0,0 L64,0 L64,12 C56,22 48,8 40,18 C32,26 24,10 16,20 C8,26 4,12 0,12 Z" fill="#f59e0b"/>
+                            <path d="M0,2 L64,2" stroke="#fef3c7" stroke-width="1.5"/>
+                            <!-- Cốm màu dưới đáy tím -->
+                            <rect x="10" y="42" width="5" height="2" rx="1" transform="rotate(20 10 42)" fill="#fde047"/>
+                            <rect x="28" y="46" width="5" height="2" rx="1" transform="rotate(-15 28 46)" fill="#f43f5e"/>
+                            <rect x="46" y="41" width="5" height="2" rx="1" transform="rotate(30 46 41)" fill="#ffffff"/>
+                        </svg>
+                    `;
+                    tier1El.appendChild(wall1);
+
+                    // Tạo từng mặt thành tầng 2 (Thân xanh ngọc + kem trắng chảy + vương miện cắt giấy đứng)
+                    const wall2 = document.createElement('div');
+                    wall2.className = 'tier2-wall';
+                    wall2.style.transform = `rotateY(${angle}deg) translateZ(${r2}px)`;
+                    wall2.style.filter = `brightness(${shade})`;
+                    wall2.innerHTML = `
+                        <svg viewBox="0 0 46 56" preserveAspectRatio="none" class="w-full h-full block">
+                            <!-- Thân bánh tầng 2 (từ y=8 đến y=56) -->
+                            <rect x="0" y="8" width="46" height="24" fill="#b2dfdb"/>
+                            <rect x="0" y="32" width="46" height="24" fill="#67b7d1"/>
+                            <!-- Viền vương miện cắt laser nhô lên trên đỉnh (từ y=0 đến y=8) -->
+                            <path d="M0,8 C4,0 11,0 15,8 C19,0 27,0 31,8 C35,0 42,0 46,8 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.6"/>
+                            <!-- Lớp kem trắng chảy phủ xuống -->
+                            <path d="M0,8 L46,8 L46,18 C40,26 34,14 28,24 C22,32 16,14 10,22 C5,28 2,16 0,18 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>
+                        </svg>
+                    `;
+                    tier2El.appendChild(wall2);
+                }
+            }
+
+            build3DCakeWalls();
+
+            /**
+             * Tính toán tỷ lệ thu phóng & căn giữa tự động để thiệp mở ra không bao giờ bị mất mép trên điện thoại
+             */
+            function updateSceneLayout() {
+                const cardWidth = cardScene.offsetWidth || 340;
+                const viewportWidth = window.innerWidth;
+
+                if (isOpen) {
+                    // Khi mở thiệp, tổng chiều rộng thực tế của 2 cánh là ~ 2 * cardWidth
+                    const fullOpenWidth = cardWidth * 2.02;
+                    // Để lề an toàn 24px hai bên màn hình
+                    const availableWidth = viewportWidth - 24;
+                    const scale = Math.min(1, availableWidth / fullOpenWidth);
+                    // Dịch tâm sang phải đúng bằng một nửa chiều rộng cánh thiệp sau khi đã nhân tỷ lệ scale
+                    const shiftX = (cardWidth * 0.5) * scale;
+                    cardScene.style.transform = `translateX(${shiftX}px) scale(${scale})`;
+                } else {
+                    cardScene.style.transform = `translateX(0px) scale(1)`;
+                }
+            }
+
+            window.addEventListener('resize', updateSceneLayout);
+
+            /**
+             * Áp dụng góc xoay 3D hiện tại lên tấm thiệp
+             */
+            function applyCardRotation(animate = false) {
+                cardContainer.style.transition = animate
+                    ? 'transform 0.8s cubic-bezier(0.25, 0.8, 0.25, 1)'
+                    : 'none';
+                cardContainer.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+            }
+
+            /**
+             * Khởi tạo bộ tổng hợp âm thanh Tone.js:
+             * 1. Tiếng giấy sột soạt khi mở/gập thiệp
+             * 2. Giai điệu Happy Birthday nhẹ nhàng
+             */
+            async function initAudio() {
+                if (audioInitialized) return;
+                try {
+                    await Tone.start();
+                    
+                    // Tạo tiếng sột soạt của giấy (Filtered White Noise)
+                    const filter = new Tone.Filter({
+                        type: 'bandpass',
+                        frequency: 1200,
+                        Q: 1.5
+                    }).toDestination();
+
+                    paperNoiseSynth = new Tone.NoiseSynth({
+                        noise: { type: 'pink' },
+                        envelope: {
+                            attack: 0.15,
+                            decay: 0.45,
+                            sustain: 0.1,
+                            release: 0.3
+                        }
+                    }).connect(filter);
+                    paperNoiseSynth.volume.value = -14;
+
+                    // Tạo âm thanh hộp nhạc (Music Box) phát giai điệu chúc mừng
+                    melodySynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'sine' },
+                        envelope: {
+                            attack: 0.02,
+                            decay: 0.3,
+                            sustain: 0.1,
+                            release: 0.8
+                        }
+                    }).toDestination();
+                    melodySynth.volume.value = -10;
+
+                    audioInitialized = true;
+                } catch (e) {
+                    console.warn('Trình duyệt chặn tự động phát âm thanh:', e);
+                }
+            }
+
+            // Phát tiếng giấy mở/gập
+            function playPaperSound() {
+                if (!audioInitialized || !paperNoiseSynth) return;
+                try {
+                    paperNoiseSynth.triggerAttackRelease('0.55');
+                } catch (e) {}
+            }
+
+            // Dừng vòng lặp nhạc khi gập thiệp lại
+            function stopBirthdayMelody() {
+                if (melodyLoopTimer) {
+                    clearTimeout(melodyLoopTimer);
+                    melodyLoopTimer = null;
+                }
+                if (melodySynth) {
+                    try {
+                        melodySynth.releaseAll();
+                    } catch (e) {}
+                }
+            }
+
+            // Phát trọn vẹn cả bài Happy Birthday (4 câu đầy đủ) và tự động lặp lại xuyên suốt khi thiệp mở
+            function playBirthdayMelody() {
+                stopBirthdayMelody();
+                if (!audioInitialized || !melodySynth || !isOpen) return;
+
+                try {
+                    const startTime = Tone.now() + 0.3;
+                    // Bản nhạc đầy đủ 4 câu Happy Birthday to You (tổng thời lượng ~11.2 giây)
+                    const fullSongNotes = [
+                        // Câu 1: Happy birthday to you
+                        { note: 'C4', time: 0.0, dur: '8n' },
+                        { note: 'C4', time: 0.3, dur: '8n' },
+                        { note: 'D4', time: 0.6, dur: '4n' },
+                        { note: 'C4', time: 1.2, dur: '4n' },
+                        { note: 'F4', time: 1.8, dur: '4n' },
+                        { note: 'E4', time: 2.4, dur: '2n' },
+
+                        // Câu 2: Happy birthday to you
+                        { note: 'C4', time: 3.3, dur: '8n' },
+                        { note: 'C4', time: 3.6, dur: '8n' },
+                        { note: 'D4', time: 3.9, dur: '4n' },
+                        { note: 'C4', time: 4.5, dur: '4n' },
+                        { note: 'G4', time: 5.1, dur: '4n' },
+                        { note: 'F4', time: 5.7, dur: '2n' },
+
+                        // Câu 3: Happy birthday dear [Name]
+                        { note: 'C4', time: 6.6, dur: '8n' },
+                        { note: 'C4', time: 6.9, dur: '8n' },
+                        { note: 'C5', time: 7.2, dur: '4n' },
+                        { note: 'A4', time: 7.8, dur: '4n' },
+                        { note: 'F4', time: 8.4, dur: '4n' },
+                        { note: 'E4', time: 9.0, dur: '4n' },
+                        { note: 'D4', time: 9.6, dur: '2n' },
+
+                        // Câu 4: Happy birthday to you
+                        { note: 'Bb4', time: 10.6, dur: '8n' },
+                        { note: 'Bb4', time: 10.9, dur: '8n' },
+                        { note: 'A4', time: 11.2, dur: '4n' },
+                        { note: 'F4', time: 11.8, dur: '4n' },
+                        { note: 'G4', time: 12.4, dur: '4n' },
+                        { note: 'F4', time: 13.0, dur: '2n' }
+                    ];
+
+                    fullSongNotes.forEach(n => {
+                        melodySynth.triggerAttackRelease(n.note, n.dur, startTime + n.time);
+                    });
+
+                    // Tự động lặp lại bản nhạc sau khi kết thúc câu 4 (14.4 giây) nếu thiệp vẫn đang mở
+                    melodyLoopTimer = setTimeout(() => {
+                        if (isOpen) {
+                            playBirthdayMelody();
+                        }
+                    }, 14400);
+                } catch (e) {}
+            }
+
+            /**
+             * Hàm chuyển đổi trạng thái Mở / Đóng thiệp
+             */
+            async function toggleCard() {
+                await initAudio();
+                isOpen = !isOpen;
+                playPaperSound();
+
+                if (isOpen) {
+                    cardScene.classList.add('is-open');
+                    btnText.textContent = 'Gập thiệp lại';
+                    btnIcon.textContent = '📕';
+                    
+                    // Đổi hướng dẫn thành gợi ý vuốt xoay 360 độ
+                    hintText.textContent = '🔄 Kéo / Vuốt để xoay xem bánh kem 3D mọi góc độ';
+                    topInstruction.style.opacity = '1';
+
+                    // Đặt góc nhìn tối ưu để thấy bánh kem dựng đứng vuông góc trên mặt thiệp
+                    rotX = 52;
+                    rotY = 0;
+                    applyCardRotation(true);
+                    updateSceneLayout();
+                    
+                    // Hiển thị nút thổi nến bên trong
+                    blowCandlesBtn.classList.remove('hidden');
+
+                    // Thắp lại nến nếu trước đó đã thổi tắt
+                    if (!candlesLit) {
+                        relightCandles();
+                    }
+
+                    // Phát nhạc & bắn pháo giấy sau khi thiệp mở ra một nhịp
+                    playBirthdayMelody();
+                    setTimeout(launchConfetti, 450);
+                } else {
+                    cardScene.classList.remove('is-open');
+                    btnText.textContent = 'Mở thiệp';
+                    btnIcon.textContent = '📖';
+
+                    hintText.textContent = '✨ Chạm vào tấm thiệp để mở ✨';
+                    topInstruction.style.opacity = '1';
+
+                    // Dừng nhạc khi gập thiệp lại
+                    stopBirthdayMelody();
+
+                    // Trả về góc nghiêng ban đầu khi đóng thiệp
+                    rotX = 12;
+                    rotY = -4;
+                    applyCardRotation(true);
+                    updateSceneLayout();
+
+                    // Ẩn nút thổi nến khi đóng thiệp
+                    blowCandlesBtn.classList.add('hidden');
+                }
+            }
+
+            /**
+             * Xử lý kéo chuột và vuốt cảm ứng (Touch) để xoay thiệp 3D tự do các hướng
+             */
+            function onPointerDown(clientX, clientY) {
+                isDragging = true;
+                hasDragged = false;
+                startX = clientX;
+                startY = clientY;
+            }
+
+            function onPointerMove(clientX, clientY) {
+                if (!isDragging) return;
+                const deltaX = clientX - startX;
+                const deltaY = clientY - startY;
+
+                if (Math.abs(deltaX) > 4 || Math.abs(deltaY) > 4) {
+                    hasDragged = true;
+                }
+
+                startX = clientX;
+                startY = clientY;
+
+                // Cập nhật góc xoay ngang (Y) và dọc (X)
+                rotY += deltaX * 0.45;
+                rotX -= deltaY * 0.45;
+
+                // Giới hạn góc xoay dọc để luôn quan sát rõ mặt thiệp và bánh kem vuông góc
+                rotX = Math.max(-15, Math.min(82, rotX));
+                // Cho phép xoay ngang thoải mái quanh trục đứng (-140 đến 140 độ)
+                rotY = Math.max(-140, Math.min(140, rotY));
+
+                applyCardRotation(false);
+            }
+
+            function onPointerUp() {
+                isDragging = false;
+            }
+
+            // Sự kiện chuột (Desktop)
+            cardScene.addEventListener('mousedown', (e) => {
+                onPointerDown(e.clientX, e.clientY);
+            });
+            window.addEventListener('mousemove', (e) => {
+                onPointerMove(e.clientX, e.clientY);
+            });
+            window.addEventListener('mouseup', onPointerUp);
+
+            // Sự kiện cảm ứng (Mobile / Tablet)
+            cardScene.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (e) => {
+                if (isDragging && e.touches.length === 1) {
+                    onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchend', onPointerUp);
+
+            // Chỉ mở thiệp khi người dùng chạm/click chứ không phải đang kéo xoay
+            cardContainer.addEventListener('click', () => {
+                if (hasDragged) return;
+                if (!isOpen) {
+                    toggleCard();
+                }
+            });
+
+            // Hỗ trợ bàn phím (Enter / Space) cho khả năng truy cập
+            cardContainer.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleCard();
+                }
+            });
+
+            toggleCardBtn.addEventListener('click', toggleCard);
+
+            /**
+             * Tính năng Thổi nến / Thắp nến trên bánh kem popup
+             */
+            function relightCandles() {
+                candlesLit = true;
+                blowCandlesBtn.textContent = '🎂 Thổi nến';
+                document.querySelectorAll('.paper-flame').forEach(flame => {
+                    flame.style.opacity = '1';
+                    flame.style.transform = 'scale(1)';
+                });
+            }
+
+            blowCandlesBtn.addEventListener('click', async () => {
+                await initAudio();
+                if (candlesLit) {
+                    candlesLit = false;
+                    blowCandlesBtn.textContent = '🔥 Thắp lại nến';
+                    document.querySelectorAll('.paper-flame').forEach(flame => {
+                        flame.style.transition = 'all 0.4s ease';
+                        flame.style.opacity = '0';
+                        flame.style.transform = 'scale(0.1) translateY(-10px)';
+                    });
+                    // Bắn thêm đợt pháo giấy ăn mừng khi thổi nến
+                    launchConfetti();
+                } else {
+                    relightCandles();
+                }
+            });
+
+            /**
+             * Hiệu ứng Pháo giấy cắt hình (Paper Confetti) bằng Canvas
+             */
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            let confettiParticles = [];
+            let animationFrameId = null;
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            const confettiColors = ['#f43f5e', '#fbbf24', '#38bdf8', '#34d399', '#a78bfa', '#fef08a'];
+
+            function launchConfetti() {
+                const count = 75;
+                for (let i = 0; i < count; i++) {
+                    confettiParticles.push({
+                        x: canvas.width * 0.5 + (Math.random() - 0.5) * 160,
+                        y: canvas.height * 0.48,
+                        vx: (Math.random() - 0.5) * 14,
+                        vy: (Math.random() - 1.1) * 14 - 3,
+                        size: Math.random() * 8 + 5,
+                        color: confettiColors[Math.floor(Math.random() * confettiColors.length)],
+                        rotation: Math.random() * 360,
+                        rotationSpeed: (Math.random() - 0.5) * 12,
+                        tilt: Math.random() * 10,
+                        gravity: 0.28,
+                        drag: 0.97
+                    });
+                }
+                if (!animationFrameId) {
+                    updateConfetti();
+                }
+            }
+
+            function updateConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                    const p = confettiParticles[i];
+                    p.vx *= p.drag;
+                    p.vy += p.gravity;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rotation += p.rotationSpeed;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    // Vẽ mảnh giấy hình chữ nhật xoay 3D giả lập
+                    const scaleY = Math.cos((p.rotation * Math.PI) / 180);
+                    ctx.fillRect(-p.size / 2, (-p.size / 2) * scaleY, p.size, p.size * 0.6 * scaleY);
+                    ctx.restore();
+
+                    if (p.y > canvas.height + 20) {
+                        confettiParticles.splice(i, 1);
+                    }
+                }
+
+                if (confettiParticles.length > 0) {
+                    animationFrameId = requestAnimationFrame(updateConfetti);
+                } else {
+                    animationFrameId = null;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
