@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chuột Con Tài Giỏi – Luyện tập chuột</title>
+<title>Luyện tập chuột</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--g1:#ffe66d;--g2:#ff9ff3;--g3:#7bdff2;--title:#2b2350;--ink:#2b2350;--s:84px;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -84,8 +84,6 @@ const G={
 };
 const K={left:{ev:'click',g:['🐹'],b:['💣']},right:{ev:'contextmenu',g:['👻','👾','🎃'],b:['🐰']},dbl:{ev:'dblclick',g:['🥚'],b:['🧨']}},LB={left:'TRÁI',right:'PHẢI',dbl:'ĐÚP'};
 let D={s:{},al:{}},play,cur,st,cnt,need,hp,run=0,T=[],AC,mx=0,my=0;
-try{D=Object.assign(D,JSON.parse(localStorage.getItem('chuot2')))}catch(e){}
-const save=()=>{try{localStorage.setItem('chuot2',JSON.stringify(D))}catch(e){}};
 const later=(f,ms)=>{const t=run;setTimeout(()=>{if(t==run)f()},ms)};
 function halt(){run++;T.forEach(clearInterval);T=[]}
 function beep(f=660,d=.14){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
@@ -122,7 +120,7 @@ function popper(c,mode){const[,every,life,bp,max]=c,free=grid(1,max+2);let live=
   const end=()=>{d.x=1;live--;free.push(p)};
   d.addEventListener(k.ev,e=>{e.preventDefault();e.stopPropagation();if(d.x)return;end();
    if(bad){burst(d,'💥');lose();return}
-   if(kk=='dbl'){const a=pick(AN);D.al[a]=1;save();d.removeAttribute('data-l');d.textContent=a;d.className='t';d.style.animation='bob .4s ease-in-out 3';toast('Nở ra '+a+' rồi!',1);setTimeout(()=>d.remove(),1200)}
+   if(kk=='dbl'){const a=pick(AN);D.al[a]=1;d.removeAttribute('data-l');d.textContent=a;d.className='t';d.style.animation='bob .4s ease-in-out 3';toast('Nở ra '+a+' rồi!',1);setTimeout(()=>d.remove(),1200)}
    else burst(d,kk=='right'?'✨':'💥');
    hit()});
   if(k.ev!='click')d.onclick=()=>{if(d.x)return;d.classList.remove('wob');void d.offsetWidth;d.classList.add('wob');toast('Chưa đúng thao tác nhé!')};
@@ -147,7 +145,7 @@ function gDrag(c){const[ni,nb]=c,cs=[['ĐỎ','#ff5d5d',['🍎','🍓','🍒','�
 function modal(ic,h,p,b){const w=document.createElement('div');w.className='win';
  w.innerHTML=`<div><div class="tr">${ic}</div><h3>${h}</h3><p>${p}</p>${b.map((x,i)=>`<button class="chip ${i?'':'on'}">${x[0]}</button>`).join('')}</div>`;
  document.body.append(w);w.querySelectorAll('button').forEach((e,i)=>e.onclick=()=>{w.remove();x=b[i][1]();});var x}
-function win(){D.s[cur]=Math.max(D.s[cur]||0,hp);save();beep(880,.3);setTimeout(()=>beep(1175,.4),200);
+function win(){D.s[cur]=Math.max(D.s[cur]||0,hp);beep(880,.3);setTimeout(()=>beep(1175,.4),200);
  for(let i=0;i<44;i++){const c=document.createElement('span');c.className='cf';c.textContent=['🎉','⭐','🎈','🌈','✨','🍭'][i%6];c.style.left=rnd(0,98)+'vw';c.style.animationDuration=rnd(2,4)+'s';c.style.animationDelay=rnd(0,.8)+'s';document.body.append(c);setTimeout(()=>c.remove(),5000)}
  modal('🏆','Con giỏi quá!',`Con vượt qua cả 3 màn và được ${'⭐'.repeat(hp)}!`,[['🔁 Chơi lại',()=>start(cur)],['🏠 Bài khác',home]])}
 function over(){modal('💪','Cố lên nào!',`Con hết tim ở Màn ${st+1}. Thử lại nhé, con sẽ làm được!`,[['🔁 Thử lại',()=>start(cur)],['🏠 Về nhà',home]])}
