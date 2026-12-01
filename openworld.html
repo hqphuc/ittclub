@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scratch: trò chơi thế giới mở</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap">
+<style>
+:root{--bg:#eaf5ff;--card:#fff;--ink:#1d2b53;--mut:#52607f;--line:#cfe2f5;--acc:#2f9e44;--acc2:#ffc933;--chip:#fff3c4;--code:#f4f8fd;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10182e;--card:#1a2442;--ink:#eef3ff;--mut:#a9b6d6;--line:#2c3a62;--acc:#5fd070;--chip:#4a4020;--code:#141d38;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10182e;--card:#1a2442;--ink:#eef3ff;--mut:#a9b6d6;--line:#2c3a62;--acc:#5fd070;--chip:#4a4020;--code:#141d38;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Nunito,"Segoe UI",system-ui,sans-serif}
+.w{max-width:960px;margin:0 auto;padding:0 16px 40px}
+h1,h2,h3{font-family:"Baloo 2",Nunito,system-ui,sans-serif;line-height:1.2;margin:0}
+header{padding:22px 0 10px}
+h1{font-size:clamp(26px,5vw,40px);font-weight:800}
+header p{margin:4px 0 0;color:var(--mut)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs button{font:800 17px "Baloo 2",Nunito,sans-serif;padding:9px 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tabs button:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 18px;margin:0 0 16px}
+.card h2{font-size:24px;margin-bottom:6px}.card h3{font-size:19px;margin:12px 0 4px}
+p{margin:6px 0}
+.stage{position:relative;max-width:640px;margin:0 auto 12px}
+canvas{display:block;width:100%;height:auto;border-radius:14px;border:4px solid var(--ink);background:#7ccd5a;image-rendering:auto}
+#st{text-align:center;font-weight:800;min-height:28px;margin:6px 0}
+.row{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+@media (max-width:620px){.row{grid-template-columns:1fr}}
+.dp{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;justify-content:center}
+.dp button{font-size:22px;border-radius:14px;border:2px solid var(--ink);background:var(--acc2);color:#1d2b53;cursor:pointer;touch-action:none}
+.dp .u{grid-column:2}.dp .l{grid-row:2;grid-column:1}.dp .d{grid-row:2;grid-column:2}.dp .r{grid-row:2;grid-column:3}
+label.s{display:block;font-weight:700;margin:2px 0}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.pre button{font:700 15px Nunito,sans-serif;margin:4px 6px 0 0;padding:5px 12px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.vars{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.vars div{background:var(--chip);border-radius:12px;padding:6px 10px;font-weight:700;font-size:15px}
+.vars b{display:block;font:800 22px "Baloo 2",sans-serif;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{border:2px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+.chk{list-style:none;padding:0;margin:0}.chk li{margin:6px 0}
+.chk input{width:20px;height:20px;margin-right:8px;vertical-align:-3px;accent-color:var(--acc)}
+.chk input:checked+span{text-decoration:line-through;color:var(--mut)}
+svg{max-width:100%;height:auto;display:block;margin:8px auto}
+.tip{background:var(--chip);border-radius:12px;padding:8px 12px;margin:8px 0}
+code{background:var(--code);padding:1px 6px;border-radius:6px;font-size:.95em}
+.sc{background:var(--code);border:2px solid var(--line);border-radius:14px;padding:12px;margin:8px 0 14px;overflow-x:auto}
+.sc div{width:max-content;max-width:none;color:#fff;font:700 15px Nunito,sans-serif;padding:5px 12px;border-radius:8px;margin:2px 0;white-space:nowrap}
+.sc .ev{background:#e6a800;border-radius:16px 16px 8px 8px;color:#1d2b53}
+.sc .ct{background:#e69500}.sc .mo{background:#3d85e6}.sc .lk{background:#8855e6}.sc .va{background:#e67a00}.sc .mc{background:#e64d6e}.sc .df{background:#c43a58;border-radius:16px 16px 8px 8px}
+.sc i{font-style:normal;background:#59c059;color:#103010;padding:1px 8px;border-radius:999px;margin:0 2px}
+.sc b{background:#fff;color:#a85200;padding:1px 8px;border-radius:999px;margin:0 2px}
+.sc u{text-decoration:none;background:#2fa8c9;padding:1px 8px;border-radius:8px;margin:0 2px}
+.leg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.leg span{color:#fff;font-weight:700;font-size:14px;padding:2px 10px;border-radius:999px}
+ol,ul{padding-left:22px;margin:6px 0}li{margin:3px 0}
+[hidden]{display:none!important}.pre button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}.sc .pb{background:#0fbd8c}.ctl{margin:8px 0;font-weight:700}#h2{font-size:14px;text-align:center;color:var(--mut);min-height:22px}select{font:700 16px Nunito,sans-serif;padding:3px 8px;border-radius:8px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+#big button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tabs.sub{margin-top:-4px}.tabs.sub button{font-size:15px;padding:6px 14px}
+#ld{font-weight:800;margin:0 0 12px;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.tc{background:var(--code);border:2px solid var(--line);border-radius:14px;padding:10px}
+.tc canvas{width:120px;height:120px;border:2px solid var(--line);border-radius:6px;margin-bottom:4px}.tc h3{margin:4px 0}.tc ul{padding-left:18px;font-size:15px;margin:0}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+<h1>🧭 Làm game thế giới mở với Scratch</h1>
+<p>Nhân vật đi tới đâu, bản đồ trượt mượt mà tới đó. Bản đồ to hay nhỏ đều dùng được cùng một bộ lệnh.</p>
+</header>
+<div class="tabs" id="big"><button data-lv="1">Cấp 1 · Mới học</button><button data-lv="2">Cấp 2 · Khá</button><button data-lv="3">Cấp 3 · Nâng cao</button><button data-lv="4">Cấp 4 · Rất giỏi</button></div>
+<div class="tabs sub" id="sub"><button data-sb="d">🎮 Demo</button><button data-sb="k">📖 Mô tả – hướng dẫn thiết kế</button><button data-sb="c">🧩 Lệnh Scratch</button></div>
+<p id="ld"></p>
+
+<!-- DEMO -->
+<section id="p1d" class="panel on">
+<div class="stage"><canvas id="cv" width="480" height="360"></canvas></div>
+<div id="st" aria-live="polite"></div>
+<div class="card row">
+<div class="dp" aria-label="Nút điều khiển"><button class="u" data-k="u" aria-label="Lên">▲</button><button class="l" data-k="l" aria-label="Trái">◀</button><button class="d" data-k="d" aria-label="Xuống">▼</button><button class="r" data-k="r" aria-label="Phải">▶</button></div>
+<div>
+<label class="s">Chiều rộng bản đồ: <span id="wv"></span></label><input id="ws" type="range" min="480" max="720" step="20" value="700">
+<label class="s">Chiều cao bản đồ: <span id="hv"></span></label><input id="hs" type="range" min="360" max="540" step="20" value="520">
+<div class="pre">Thử nhanh: <button data-w="560" data-h="420">Nhỏ 560×420</button><button data-w="640" data-h="480">Vừa 640×480</button><button data-w="720" data-h="540">Lớn nhất 720×540</button></div>
+</div>
+</div>
+<div class="card"><h2>Các biến đang chạy</h2>
+<p>Đây chính là những biến bạn sẽ tạo trong Scratch. Hãy đi tới mép bản đồ và quan sát: <b>x nhân vật</b> dừng ở giới hạn, còn <b>camera</b> dừng sớm hơn để màn hình không lòi ra ngoài bản đồ.</p>
+<div class="vars" id="vars"></div></div>
+</section>
+
+<!-- KỊCH BẢN -->
+<section id="p1k" class="panel">
+<div class="card"><h2>Ý tưởng: chiếc máy quay trượt trên bản đồ</h2>
+<p>Sân khấu Scratch chỉ rộng 480 × 360, nhỏ hơn nhiều so với một thế giới mở. Hãy tưởng tượng sân khấu là <b>khung cửa sổ</b> (máy quay) nhìn xuống một tấm bản đồ khổng lồ. Nhân vật đi thì máy quay đi theo, và ta thấy tấm bản đồ trượt ngược lại.</p>
+<svg viewBox="0 0 360 220" role="img" aria-label="Khung camera nằm trong bản đồ lớn">
+<rect x="10" y="10" width="340" height="200" rx="8" fill="#7ccd5a" stroke="#1d2b53" stroke-width="4"/>
+<rect x="120" y="60" width="120" height="90" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="8 5"/>
+<circle cx="190" cy="108" r="9" fill="#3b82f6" stroke="#1d2b53" stroke-width="2"/>
+<text x="180" y="40" text-anchor="middle" font-size="15" font-weight="800" fill="#103010">Bản đồ: rộng × cao</text>
+<text x="180" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#103010">Sân khấu 480×360 = khung nhìn</text>
+</svg>
+<p>Khi khung nhìn chạm mép bản đồ, nó <b>dừng lại</b>; nhân vật vẫn đi tiếp trong khung cho tới sát mép rồi mới dừng. Nhờ vậy nhân vật không bao giờ bước ra ngoài thế giới.</p></div>
+
+<div class="card"><h2>1. Vẽ phông nền (bản đồ)</h2>
+<ol>
+<li>Không vẽ trên “Sân khấu”, vì Sân khấu không di chuyển được. Hãy tạo một <b>nhân vật mới tên “Bản đồ”</b> và vẽ bản đồ làm trang phục của nó.</li>
+<li>Chọn chế độ <b>Vectơ</b>. Vẽ một hình chữ nhật phủ gần hết khung vẽ (không viền), rồi tô màu cỏ, vẽ đường đi, hồ nước, nhà, cây…</li>
+<li>Đặt <b>tâm của trang phục ở chính giữa bản đồ</b> (dấu + ở giữa khung vẽ). Nếu tâm lệch thì bản đồ sẽ lệch theo.</li>
+<li>Bản đồ phải <b>lớn hơn hoặc bằng sân khấu</b> nhưng không vượt giới hạn của Scratch: rộng từ 480 đến 720, cao từ 360 đến 540.</li>
+</ol>
+<table><tr><th>Cỡ bản đồ</th><th>Rộng × cao</th><th>Cảm giác</th></tr>
+<tr><td>Nhỏ</td><td>600 × 450</td><td>Chỉ lớn hơn màn hình một chút</td></tr>
+<tr><td>Vừa</td><td>640 × 480</td><td>Khoảng 1,3 màn hình mỗi chiều</td></tr>
+<tr><td>Lớn nhất</td><td>720 × 540</td><td>Giới hạn của Scratch cho một nhân vật. Muốn to hơn, dùng Cấp 2.</td></tr></table>
+<div class="tip"><b>Giới hạn quan trọng:</b> Scratch không cho một nhân vật to hơn khoảng 1,5 lần sân khấu, tức tối đa <b>720 × 540</b>. Kéo to hết cỡ cũng chỉ được cỡ 719 × 541, và tăng ô Kích thước (%) cũng không vượt được. Để không bị mảng trắng:<ol><li>Nhìn số kích thước dưới hình trang phục (ví dụ 719 × 541).</li><li>Đặt biến rộng, cao bản đồ <b>nhỏ hơn vài điểm ảnh</b> (ví dụ 710 × 530). Khai báo nhỏ hơn thì camera dừng sớm hơn một chút, không bao giờ thấy nền trắng. Khai báo lớn hơn bản đồ thật thì sẽ thấy nền trắng.</li><li>Giữ Kích thước của nhân vật “Bản đồ” là 100.</li></ol>Muốn thế giới 1440 × 1080: ghép 3 × 3 mảnh ở Cấp 2.</div></div>
+
+<div class="card"><h2>2. Thiết kế nhân vật</h2>
+<ul>
+<li>Tạo nhân vật “Hiệp sĩ” (hoặc bất kỳ nhân vật nào em thích), cao khoảng 40 điểm ảnh. Tâm đặt ở giữa người.</li>
+<li>Làm <b>4 trang phục</b> với tên đúng như sau: <code>xuống</code> (nhìn thẳng), <code>lên</code> (nhìn từ phía sau), <code>phải</code> (nhìn ngang), <code>trái</code> (nhấn nút “Lật ngang” từ trang phục phải).</li>
+<li>Muốn nhân vật bước chân: làm thêm trang phục <code>phải 2</code>… rồi đổi qua lại khi đi.</li>
+<li>Cho nhân vật nằm <b>lớp trước</b> và bản đồ nằm <b>lớp sau cùng</b>.</li>
+</ul></div>
+
+<div class="card"><h2>3. Các biến cần tạo</h2>
+<p>Chọn “Cho tất cả nhân vật” khi tạo từng biến.</p>
+<table><tr><th>Tên biến</th><th>Ý nghĩa</th></tr>
+<tr><td>rộng bản đồ, cao bản đồ</td><td>Kích thước thế giới. <b>Chỉ cần đổi hai số này</b> khi muốn bản đồ to hay nhỏ.</td></tr>
+<tr><td>x nhân vật, y nhân vật</td><td>Vị trí nhân vật trong thế giới (tâm bản đồ là 0, 0).</td></tr>
+<tr><td>camera x, camera y</td><td>Vị trí máy quay trong thế giới.</td></tr></table></div>
+
+<div class="card"><h2>4. Kịch bản chạy và danh sách kiểm tra</h2>
+<p>Làm xong bước nào, em tích vào bước đó.</p>
+<ul class="chk" id="chk"></ul></div>
+
+<div class="card"><h2>Thử thách thêm</h2>
+<ul><li>Thêm cây, nhà, rương kho báu thành nhân vật riêng. Mỗi vật có hai biến toạ độ thế giới và dùng lệnh <code>đi tới x: (x vật − camera x) y: (y vật − camera y)</code>.</li>
+<li>Giữ phím Shift để chạy nhanh: đổi số bước từ 4 thành 8.</li>
+<li>Làm bản đồ nhỏ góc màn hình như trong demo.</li></ul></div>
+</section>
+
+<!-- CÂU LỆNH -->
+<section id="p1c" class="panel">
+<div class="card"><h2>Ba công thức vàng</h2>
+<p>Bộ lệnh dùng được cho mọi cỡ bản đồ vì chỉ dựa trên hai biến <b>rộng bản đồ</b> và <b>cao bản đồ</b>.</p>
+<ol>
+<li><b>Giới hạn nhân vật:</b> x nằm trong ±(rộng ÷ 2 − 20), y nằm trong ±(cao ÷ 2 − 20). Số 20 là nửa bề rộng nhân vật.</li>
+<li><b>Giới hạn camera:</b> camera x nằm trong ±(rộng ÷ 2 − 240), camera y nằm trong ±(cao ÷ 2 − 180). Số 240 và 180 là nửa sân khấu.</li>
+<li><b>Vị trí vẽ:</b> nhân vật đi tới (x nhân vật − camera x, y nhân vật − camera y); bản đồ đi tới (0 − camera x, 0 − camera y).</li>
+</ol>
+<div class="leg"><span style="background:#e6a800;color:#1d2b53">Sự kiện</span><span style="background:#e69500">Điều khiển</span><span style="background:#e67a00">Biến số</span><span style="background:#3d85e6">Chuyển động</span><span style="background:#8855e6">Hiển thị</span><span style="background:#59c059;color:#103010">Toán tử</span><span style="background:#2fa8c9">Cảm biến</span><span style="background:#e64d6e">Khối của tôi</span></div></div>
+
+<div class="card"><h2>A. Nhân vật “Bản đồ”</h2><div class="sc" data-s="a"></div></div>
+
+<div class="card"><h2>B. Nhân vật “Hiệp sĩ”: chạy chính</h2><div class="sc" data-s="b"></div></div>
+
+<div class="card"><h2>C. Hai khối lệnh tự tạo</h2>
+<p>Vào nhóm “Khối của tôi”, bấm “Tạo một khối”, đặt tên, tích ô <b>“Chạy mà không làm mới màn hình”</b>.</p>
+<h3>giới hạn nhân vật</h3><div class="sc" data-s="c"></div>
+<h3>cập nhật camera</h3><div class="sc" data-s="d"></div></div>
+
+<div class="card"><h2>Muốn đổi cỡ bản đồ?</h2>
+<p>Chỉ làm 2 việc: vẽ lại phông nền, rồi sửa hai dòng <code>đặt rộng bản đồ</code> và <code>đặt cao bản đồ</code> trong kịch bản B thành số <b>nhỏ hơn vài điểm ảnh</b> so với kích thước trang phục. Ở Cấp 1 bản đồ tối đa 720 × 540; lớn hơn thì dùng Cấp 2. Mọi lệnh khác giữ nguyên.</p>
+<h3>Nếu game bị lỗi</h3>
+<ul>
+<li><b>Nhân vật bị rung:</b> kiểm tra nhân vật ở lớp trước, bản đồ ở lớp sau cùng.</li>
+<li><b>Thấy nền trắng ở mép:</b> rộng/cao bản đồ ghi lớn hơn bản đồ thật (nhất là khi ghi 1440 × 1080), hoặc tâm trang phục chưa nằm giữa.</li>
+<li><b>Camera chạy ngược:</b> kiểm tra bản đồ dùng <code>0 − camera</code>, không phải <code>0 + camera</code>.</li>
+<li><b>Nhân vật không đi được:</b> bản đồ nhỏ hơn 480 × 360, hãy vẽ lớn hơn.</li>
+</ul></div>
+</section>
+
+<section id="p2d" class="panel"><div id="dm2"><div class="stage"><canvas id="cv2" width="480" height="360"></canvas></div>
+<div id="st2" style="text-align:center;font-weight:800"></div>
+<div class="ctl" data-m="2" style="text-align:center">Số cột mảnh <select id="pc"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select> &nbsp; Số hàng mảnh <select id="pr"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
+<div class="ctl" data-m="3" style="text-align:center"><div class="pre"><button id="nm">🎲 Tạo bản đồ mới</button></div></div>
+<div class="ctl" data-m="4" style="text-align:center"><label><input type="checkbox" id="sm"> Camera mượt</label></div>
+<div id="dpw" style="margin:8px 0"></div><div id="h2"></div></div></section>
+
+<section id="p2k" class="panel">
+<div class="card"><h2>Ý tưởng cấp 2: ghép tranh</h2><p>Scratch không cho một nhân vật to hơn 720 × 540, nên muốn thế giới lớn hơn ta phải ghép nhiều mảnh. Cả thế giới là một <b>lưới mảnh</b>, mỗi mảnh đúng bằng một màn hình (480 × 360). Cả nhóm chia nhau vẽ, mỗi bạn một mảnh. Nhân vật “Mảnh” tự nhân bản thành đủ số mảnh và xếp đúng chỗ. Camera và giới hạn vẫn dùng ba công thức vàng ở Cấp 1.</p></div>
+<div class="card"><h2>Tài nguyên cần có</h2><ul>
+<li><b>Nhân vật “Mảnh”</b>: mỗi mảnh là một trang phục 480 × 360, tâm ở giữa, đặt tên <code>1</code>, <code>2</code>, <code>3</code>… từ trái sang phải, từ trên xuống dưới.</li>
+<li><b>Nhân vật “Hiệp sĩ”</b>: 4 trang phục <code>xuống</code>, <code>lên</code>, <code>phải</code>, <code>trái</code> như Cấp 1.</li>
+<li><b>Biến cho tất cả nhân vật</b>: số cột, số hàng, rộng bản đồ, cao bản đồ, đếm, sẵn sàng, camera x, camera y, x nhân vật, y nhân vật.</li>
+<li><b>Biến “chỉ cho nhân vật này”</b> (của “Mảnh”): số thứ tự, x mảnh, y mảnh. Mỗi bản sao giữ giá trị riêng.</li></ul></div>
+<div class="card"><h2>Vẽ chi tiết 5 mảnh mẫu</h2><p>Dùng chế độ Vectơ. Mỗi mảnh: vẽ hình chữ nhật 480 × 360 làm nền rồi thêm chi tiết. Từ mảnh thứ 6 trở đi, em tự nghĩ thêm (lặp lại các kiểu này cũng được).</p>
+<table><tr><th>Mảnh</th><th>Nền</th><th>Chi tiết cần vẽ</th></tr>
+<tr><td>1 Rừng</td><td>#7ccd5a</td><td>Đường mòn #e8cb94 rộng 26 chạy ngang; khoảng 14 cây rải rác (thân nâu #8a5a2b, tán tròn #2f9e44 và mảng sáng #51cf66).</td></tr>
+<tr><td>2 Sa mạc</td><td>#f1dd9a</td><td>3 đụn cát #e3c777 hình elip dẹt; 3 cây xương rồng #2f9e44 (thân đứng và 2 tay); vài viên sỏi #a89a78.</td></tr>
+<tr><td>3 Hồ</td><td>#9bd3f5</td><td>Hồ elip #4dabf7 rộng 260, cao 150; 3 nét sóng trắng #cdeaff; 3 lá sen tròn #2f9e44.</td></tr>
+<tr><td>4 Núi</td><td>#c8b79a</td><td>4 ngọn núi tam giác #868e96 cao thấp khác nhau, mỗi ngọn có chóp tuyết trắng; vài viên đá nhỏ.</td></tr>
+<tr><td>5 Đồng cỏ</td><td>#a5d86b</td><td>Khoảng 18 bông hoa chấm tròn đủ màu (đỏ, vàng, hồng, trắng, tím).</td></tr></table>
+<div class="tip">Muốn các mảnh nối liền: đường, sông chạy ra mép phải của mảnh này phải xuất hiện ở mép trái của mảnh bên cạnh, <b>cùng độ cao</b>.</div></div>
+<div class="card"><h2>Thứ tự làm</h2><ol><li>Vẽ nhân vật “Mảnh” với các trang phục 1…9 và nhân vật “Hiệp sĩ”.</li><li>Tạo các biến như bảng trên.</li><li>Tạo hai khối “giới hạn nhân vật” và “cập nhật camera” (tab Lệnh), tích “Chạy mà không làm mới màn hình”.</li><li>Viết hai chương trình của “Mảnh” và “Hiệp sĩ”.</li><li>Bấm cờ xanh, đi tới 4 mép và 4 góc để kiểm tra.</li><li>Đổi số cột, số hàng (và thêm trang phục) để thử bản đồ khác.</li></ol>
+<h3>Gặp lỗi?</h3><ul><li><b>Các mảnh xếp sai chỗ:</b> tên trang phục không đúng thứ tự hoặc số cột, số hàng không khớp.</li><li><b>Có khe hở giữa các mảnh:</b> tâm trang phục bị lệch hoặc mảnh không đủ 480 × 360.</li><li><b>Nhân vật bị giới hạn sai:</b> kiểm tra “chờ cho đến khi sẵn sàng” và dòng đặt sẵn sàng thành 1 của “Mảnh”.</li></ul></div>
+</section>
+<section id="p2c" class="panel"></section>
+
+<section id="p3d" class="panel"></section>
+<section id="p3k" class="panel">
+<div class="card"><h2>Ý tưởng cấp 3: ô vuông và danh sách</h2><p>Bản đồ là một lưới ô 40 × 40. Em chỉ vẽ <b>6 loại ô</b> một lần, rồi một danh sách ghi mỗi ô thuộc loại nào. Mỗi khung hình, nhân vật “Ô” in những ô đang nằm trong màn hình (khoảng 13 × 10 = 130 ô) bằng tiện ích Bút, nên bản đồ lớn cỡ nào cũng nhẹ. Muốn sửa bản đồ chỉ cần sửa số trong danh sách. <b>Ô có số nhỏ hơn 4 thì đi được</b>; nước, đá, cây thì chặn đường.</p></div>
+<div class="card"><h2>Tài nguyên cần có</h2><ul>
+<li>Thêm tiện ích <b>Bút</b> (nút ở góc dưới bên trái của Scratch).</li>
+<li><b>Nhân vật “Ô”</b>: 6 trang phục 40 × 40, tâm ở giữa, đúng thứ tự 1 cỏ, 2 sàn, 3 cửa, 4 nước, 5 đá, 6 cây (hình vẽ ở dưới).</li>
+<li><b>Nhân vật “Hiệp sĩ”</b>: 4 trang phục như Cấp 1, cao khoảng 36 điểm ảnh.</li>
+<li><b>Danh sách</b> “bản đồ” (cho tất cả nhân vật).</li>
+<li><b>Biến cho tất cả nhân vật</b>: số cột, số hàng, rộng bản đồ, cao bản đồ, camera x, camera y, x nhân vật, y nhân vật, sẵn sàng, hàng, cột, n, loại ô, cột ô, hàng ô, cột đầu, hàng đầu, r, c, x ô, y ô.</li></ul></div>
+<div class="card"><h2>Vẽ chi tiết 6 loại ô</h2><p>Dùng Vectơ, phóng to 400% để vẽ cho dễ. Mỗi ô là hình vuông 40 × 40, tâm đúng giữa (vẽ ô vuông nền trước, rồi vẽ chi tiết lên trên). Các số trong mô tả tính bằng điểm ảnh từ góc trên-trái của ô.</p><div class="tiles"></div></div>
+<div class="card"><h2>Các công thức cần hiểu</h2><ol>
+<li><b>Vị trí trong danh sách:</b> mục = (hàng − 1) × số cột + cột.</li>
+<li><b>Từ toạ độ ra ô:</b> cột = ⌊(x + rộng ÷ 2) ÷ 40⌋ + 1 và hàng = ⌊(cao ÷ 2 − y) ÷ 40⌋ + 1 (⌊ ⌋ là “làm tròn xuống”).</li>
+<li><b>Từ ô ra toạ độ tâm ô:</b> x ô = (cột − 1) × 40 + 20 − rộng ÷ 2 và y ô = cao ÷ 2 − (hàng × 40 − 20).</li>
+<li><b>Ô đầu tiên trong màn hình:</b> cột đầu = ⌊(camera x − 240 + rộng ÷ 2) ÷ 40⌋ + 1 và hàng đầu = ⌊(cao ÷ 2 − camera y − 180) ÷ 40⌋ + 1. Vẽ 13 cột × 10 hàng vì 480 ÷ 40 = 12 và 360 ÷ 40 = 9, cộng thêm một ô thò ra ở mép.</li>
+<li><b>Va chạm:</b> trước khi bước, kiểm tra ô tại điểm cách tâm nhân vật 16 điểm ảnh về hướng đang đi (4 bước + nửa thân 12).</li></ol></div>
+<div class="card"><h2>Thứ tự làm và lỗi thường gặp</h2><ol><li>Vẽ 6 ô, tạo danh sách và biến.</li><li>Tạo các khối: giới hạn nhân vật, cập nhật camera, loại ô tại, dọn chỗ xuất phát, tạo bản đồ, vẽ bản đồ (tích “Chạy mà không làm mới màn hình”).</li><li>Viết chương trình của “Ô”, rồi của “Hiệp sĩ”.</li><li>Bấm cờ xanh; đi vào nước, đá, cây để thử va chạm; bấm “Tạo bản đồ mới” trong demo để so sánh.</li></ol>
+<ul><li><b>Không thấy ô nào:</b> chưa thêm tiện ích Bút.</li><li><b>Ô vẽ lệch nửa ô:</b> tâm trang phục “Ô” chưa nằm giữa.</li><li><b>Nhân vật đi xuyên nước:</b> thứ tự trang phục sai (nước, đá, cây phải từ số 4 trở lên).</li><li><b>Game giật:</b> có khối tự tạo chưa tích “Chạy mà không làm mới màn hình”.</li></ul></div>
+</section>
+<section id="p3c" class="panel"></section>
+
+<section id="p4d" class="panel"></section>
+<section id="p4k" class="panel">
+<div class="card"><h2>Ý tưởng cấp 4: nhiều vùng và camera mượt</h2><p>Giống Cấp 3, nhưng thế giới gồm nhiều <b>vùng</b>, mỗi vùng một danh sách và một cỡ riêng (đồng cỏ 36 × 28 ô, hang 20 × 16 ô). Bước vào ô cửa thì khối “nạp vùng” chép danh sách của vùng mới vào “bản đồ” và đổi luôn rộng, cao bản đồ. Vì mọi công thức chỉ dùng hai biến đó nên giới hạn và camera tự đúng. Camera còn đi chậm đuổi theo nhân vật nên cảnh trượt êm hơn.</p></div>
+<div class="card"><h2>Tài nguyên cần có</h2><ul>
+<li>Làm đủ như Cấp 3 (6 loại ô giống hệt, vẽ ở dưới). Thêm: ô số 2 dùng làm sàn hang, ô số 3 là cửa.</li>
+<li><b>Ba danh sách</b>: “bản đồ” (vùng đang dùng), “vùng 1”, “vùng 2”.</li>
+<li><b>Biến thêm</b>: vùng, i (cùng các biến của Cấp 3).</li>
+<li>Danh sách vùng được chương trình tự tạo khi bấm cờ xanh, em không cần nhập tay.</li></ul></div>
+<div class="card"><h2>Vẽ chi tiết 6 loại ô</h2><div class="tiles"></div></div>
+<div class="card"><h2>Hai vùng mẫu</h2><table><tr><th>Vùng</th><th>Cỡ</th><th>Nội dung</th></tr>
+<tr><td>1 Đồng cỏ</td><td>36 × 28 ô = 1440 × 1120</td><td>Viền nước (4); phía trong 10% nước, 10% cây, còn lại cỏ (1); 6 × 6 ô quanh tâm luôn là cỏ; 1 ô cửa (3) cách tâm 4 ô về bên phải.</td></tr>
+<tr><td>2 Hang</td><td>20 × 16 ô = 800 × 640</td><td>Viền đá (5); phía trong khoảng 8% đá, còn lại sàn (2); 6 × 6 ô quanh tâm luôn là sàn; 1 ô cửa (3) cách tâm 4 ô về bên phải.</td></tr></table>
+<h3>Công thức mới</h3><ul><li><b>Camera mượt:</b> camera mới = camera cũ + (vị trí nhân vật − camera cũ) ÷ 6. Số 6 càng lớn thì camera càng chậm.</li><li><b>Ô cửa trong danh sách:</b> mục = (số hàng ÷ 2) × số cột + số cột ÷ 2 + 5.</li></ul>
+<h3>Muốn thêm vùng 3?</h3><ol><li>Tạo danh sách “vùng 3” và khối “tạo vùng 3” (sao chép khối tạo vùng 2 rồi đổi tên danh sách).</li><li>Thêm nhánh “nếu số = 3” vào “nạp vùng” (đặt số cột, số hàng) và nhánh chép danh sách “vùng 3”.</li><li>Đặt một ô cửa dẫn tới vùng 3 và sửa khối “kiểm tra cửa”.</li></ol></div>
+<div class="card"><h2>Lỗi thường gặp</h2><ul><li><b>Vào cửa mà không đổi vùng:</b> ô cửa chưa là số 3 hoặc vùng chưa được tạo.</li><li><b>Bản đồ trống sau khi đổi vùng:</b> quên tạo vùng 2 ở chương trình của “Ô”.</li><li><b>Chờ rất lâu khi bấm cờ xanh:</b> khối tạo vùng, nạp vùng chưa tích “Chạy mà không làm mới màn hình”.</li><li><b>Camera giật hay lố:</b> kiểm tra vẫn còn các lệnh giới hạn camera ở cuối khối “cập nhật camera”.</li></ul></div>
+</section>
+<section id="p4c" class="panel"></section>
+</div>
+
+<script>
+/* Tabs */
+let curL=1,curS='d';const demoOn=()=>curS=='d';
+
+/* Checklist */
+['Tạo nhân vật “Bản đồ”, vẽ phông nền bằng chế độ Vectơ, tâm ở giữa.','Tạo nhân vật chính với 4 trang phục: xuống, lên, phải, trái.','Tạo 6 biến cho tất cả nhân vật.','Viết kịch bản nhân vật “Bản đồ”.','Tạo 2 khối lệnh: giới hạn nhân vật, cập nhật camera.','Viết kịch bản chính của nhân vật chính.','Bấm cờ xanh, đi tới 4 mép bản đồ để kiểm tra.','Đổi rộng/cao bản đồ rồi thử lại.'].forEach(t=>{
+const li=document.createElement('li');li.innerHTML='<label><input type="checkbox"><span></span></label>';li.querySelector('span').textContent=t;document.getElementById('chk').appendChild(li)});
+
+/* Khối lệnh */
+const S={
+a:`0 ev Khi bấm vào cờ xanh
+1 lk đi tới lớp [sau cùng]
+1 ct lặp lại mãi mãi
+2 mo đi tới x: (0 - [camera x]) y: (0 - [camera y])`,
+b:`0 ev Khi bấm vào cờ xanh
+1 va đặt [rộng bản đồ] thành 710
+1 va đặt [cao bản đồ] thành 530
+1 va đặt [x nhân vật] thành 0
+1 va đặt [y nhân vật] thành 0
+1 lk chuyển sang trang phục [xuống]
+1 lk đi tới lớp [trước]
+1 ct lặp lại mãi mãi
+2 ct nếu ‹phím [mũi tên phải] được nhấn?› thì
+3 va thay đổi [x nhân vật] một lượng 4
+3 lk chuyển sang trang phục [phải]
+2 ct nếu ‹phím [mũi tên trái] được nhấn?› thì
+3 va thay đổi [x nhân vật] một lượng (0 - 4)
+3 lk chuyển sang trang phục [trái]
+2 ct nếu ‹phím [mũi tên lên] được nhấn?› thì
+3 va thay đổi [y nhân vật] một lượng 4
+3 lk chuyển sang trang phục [lên]
+2 ct nếu ‹phím [mũi tên xuống] được nhấn?› thì
+3 va thay đổi [y nhân vật] một lượng (0 - 4)
+3 lk chuyển sang trang phục [xuống]
+2 mc giới hạn nhân vật
+2 mc cập nhật camera`,
+c:`0 df định nghĩa giới hạn nhân vật
+1 ct nếu ‹[x nhân vật] > (([rộng bản đồ] / 2) - 20)› thì
+2 va đặt [x nhân vật] thành (([rộng bản đồ] / 2) - 20)
+1 ct nếu ‹[x nhân vật] < (0 - (([rộng bản đồ] / 2) - 20))› thì
+2 va đặt [x nhân vật] thành (0 - (([rộng bản đồ] / 2) - 20))
+1 ct nếu ‹[y nhân vật] > (([cao bản đồ] / 2) - 20)› thì
+2 va đặt [y nhân vật] thành (([cao bản đồ] / 2) - 20)
+1 ct nếu ‹[y nhân vật] < (0 - (([cao bản đồ] / 2) - 20))› thì
+2 va đặt [y nhân vật] thành (0 - (([cao bản đồ] / 2) - 20))`,
+d:`0 df định nghĩa cập nhật camera
+1 va đặt [camera x] thành [x nhân vật]
+1 va đặt [camera y] thành [y nhân vật]
+1 ct nếu ‹[camera x] > (([rộng bản đồ] / 2) - 240)› thì
+2 va đặt [camera x] thành (([rộng bản đồ] / 2) - 240)
+1 ct nếu ‹[camera x] < (0 - (([rộng bản đồ] / 2) - 240))› thì
+2 va đặt [camera x] thành (0 - (([rộng bản đồ] / 2) - 240))
+1 ct nếu ‹[camera y] > (([cao bản đồ] / 2) - 180)› thì
+2 va đặt [camera y] thành (([cao bản đồ] / 2) - 180)
+1 ct nếu ‹[camera y] < (0 - (([cao bản đồ] / 2) - 180))› thì
+2 va đặt [camera y] thành (0 - (([cao bản đồ] / 2) - 180))
+1 mo đi tới x: ([x nhân vật] - [camera x]) y: ([y nhân vật] - [camera y])`,
+e:`0 ev Khi bấm vào cờ xanh
+1 lk ẩn
+1 lk đi tới lớp [sau cùng]
+1 va đặt [số cột] thành 3
+1 va đặt [số hàng] thành 3
+1 va đặt [rộng bản đồ] thành ([số cột] * 480)
+1 va đặt [cao bản đồ] thành ([số hàng] * 360)
+1 va đặt [đếm] thành 0
+1 ct lặp lại ([số cột] * [số hàng]) lần
+2 va thay đổi [đếm] một lượng 1
+2 ct tạo bản sao của [tôi]
+0 ev Khi tôi bắt đầu là một bản sao
+1 va đặt [số thứ tự] thành [đếm]
+1 lk chuyển sang trang phục [số thứ tự]
+1 va đặt [x mảnh] thành (((([số thứ tự] - 1) mod [số cột]) * 480) + (240 - ([rộng bản đồ] / 2)))
+1 va đặt [y mảnh] thành (([cao bản đồ] / 2) - ((([floor] của (([số thứ tự] - 1) / [số cột])) * 360) + 180))
+1 lk hiện
+1 ct lặp lại mãi mãi
+2 mo đi tới x: ([x mảnh] - [camera x]) y: ([y mảnh] - [camera y])`,
+f:`0 ev Khi bấm vào cờ xanh
+1 lk ẩn
+1 va đặt [số cột] thành 36
+1 va đặt [số hàng] thành 28
+1 va đặt [rộng bản đồ] thành ([số cột] * 40)
+1 va đặt [cao bản đồ] thành ([số hàng] * 40)
+1 mc tạo bản đồ
+1 ct lặp lại mãi mãi
+2 pb xoá tất cả
+2 mc vẽ bản đồ
+0 df định nghĩa tạo bản đồ
+1 va xoá tất cả khỏi [bản đồ]
+1 ct lặp lại ([số cột] * [số hàng]) lần
+2 ct nếu ‹(chọn ngẫu nhiên từ 1 đến 10) < 2› thì
+3 va thêm 4 vào [bản đồ]
+2 ct nếu không thì
+3 va thêm 1 vào [bản đồ]
+0 df định nghĩa vẽ bản đồ
+1 va đặt [cột đầu] thành (([floor] của ((([camera x] - 240) + ([rộng bản đồ] / 2)) / 40)) + 1)
+1 va đặt [hàng đầu] thành (([floor] của (((([cao bản đồ] / 2) - [camera y]) - 180) / 40)) + 1)
+1 va đặt [r] thành 0
+1 ct lặp lại 10 lần
+2 va đặt [c] thành 0
+2 ct lặp lại 13 lần
+3 va đặt [cột ô] thành ([cột đầu] + [c])
+3 va đặt [hàng ô] thành ([hàng đầu] + [r])
+3 ct nếu ‹([cột ô] < ([số cột] + 1)) và ([hàng ô] < ([số hàng] + 1))› thì
+4 lk chuyển sang trang phục (mục ((([hàng ô] - 1) * [số cột]) + [cột ô]) của [bản đồ])
+4 va đặt [x ô] thành ((([cột ô] - 1) * 40) + (20 - ([rộng bản đồ] / 2)))
+4 va đặt [y ô] thành (([cao bản đồ] / 2) - (([hàng ô] * 40) - 20))
+4 mo đi tới x: ([x ô] - [camera x]) y: ([y ô] - [camera y])
+4 pb in dấu
+3 va thay đổi [c] một lượng 1
+2 va thay đổi [r] một lượng 1`,
+g:`0 df định nghĩa loại ô tại [tx] [ty]
+1 va đặt [cột ô] thành (([floor] của (([tx] + ([rộng bản đồ] / 2)) / 40)) + 1)
+1 va đặt [hàng ô] thành (([floor] của ((([cao bản đồ] / 2) - [ty]) / 40)) + 1)
+1 va đặt [loại ô] thành (mục ((([hàng ô] - 1) * [số cột]) + [cột ô]) của [bản đồ])
+0 ct nếu ‹phím [mũi tên phải] được nhấn?› thì
+1 mc loại ô tại (([x nhân vật] + 4) + 12) ([y nhân vật])
+1 ct nếu ‹[loại ô] < 4› thì
+2 va thay đổi [x nhân vật] một lượng 4
+1 lk chuyển sang trang phục [phải]`,
+h:`0 df định nghĩa nạp vùng [số]
+1 va đặt [vùng] thành [số]
+1 ct nếu ‹[số] = 1› thì
+2 va đặt [số cột] thành 36
+2 va đặt [số hàng] thành 28
+1 ct nếu ‹[số] = 2› thì
+2 va đặt [số cột] thành 20
+2 va đặt [số hàng] thành 16
+1 va đặt [rộng bản đồ] thành ([số cột] * 40)
+1 va đặt [cao bản đồ] thành ([số hàng] * 40)
+1 va xoá tất cả khỏi [bản đồ]
+1 va đặt [i] thành 0
+1 ct lặp lại ([số cột] * [số hàng]) lần
+2 va thay đổi [i] một lượng 1
+2 ct nếu ‹[vùng] = 1› thì
+3 va thêm (mục [i] của [vùng 1]) vào [bản đồ]
+2 ct nếu ‹[vùng] = 2› thì
+3 va thêm (mục [i] của [vùng 2]) vào [bản đồ]`,
+i:`0 mc loại ô tại [x nhân vật] [y nhân vật]
+0 ct nếu ‹[loại ô] = 3› thì
+1 ct nếu ‹[vùng] = 1› thì
+2 mc nạp vùng 2
+1 ct nếu không thì
+2 mc nạp vùng 1
+1 va đặt [x nhân vật] thành 0
+1 va đặt [y nhân vật] thành 0
+1 va đặt [camera x] thành 0
+1 va đặt [camera y] thành 0`,
+j:`0 va đặt [camera x] thành ([camera x] + (([x nhân vật] - [camera x]) / 6))
+0 va đặt [camera y] thành ([camera y] + (([y nhân vật] - [camera y]) / 6))`};
+function renderSC(){document.querySelectorAll('.sc').forEach(box=>{
+S[box.dataset.s].split('\n').forEach(l=>{
+const m=l.match(/^(\d) (\w\w) (.*)$/);let h=m[3].replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+h=h.replace(/\[([^\]]*)\]/g,'<b>$1</b>');
+while(/\(([^()]*)\)/.test(h))h=h.replace(/\(([^()]*)\)/g,'<i>$1</i>');
+h=h.replace(/‹(.*?)›(?= thì|$)/g,'<u>$1</u>');
+const d=document.createElement('div');d.className=m[2];d.style.marginLeft=(m[1]*22)+'px';d.innerHTML=h;box.appendChild(d)})})}
+
+/* Demo */
+const SW=480,SH=360,cv=document.getElementById('cv'),cx0=cv.getContext('2d');let cx=cx0;
+let W=1440,H=1080,px=0,py=0,camX=0,camY=0,dir='d',moving=false,speed=3,objs=[],keys={};
+const ws=document.getElementById('ws'),hs=document.getElementById('hs');
+function build(){
+let s=7;const r=()=>(s=(s*1664525+1013904223)%4294967296)/4294967296;objs=[];
+const n=Math.round(W*H/8000);
+for(let i=0;i<n;i++){const x=(r()-.5)*(W-70),y=(r()-.5)*(H-70);
+if(Math.abs(x)<40||Math.abs(y)<40)continue;
+const lx=W*.28,ly=H*.22;if(Math.abs(x-lx)<Math.min(130,W*.12)&&Math.abs(y-ly)<Math.min(90,H*.1))continue;
+objs.push({t:r()<.25?1:0,x,y,c:['#ff6b6b','#ffd43b','#f783ac','#fff'][i%4]})}
+objs.sort((a,b)=>b.y-a.y)}
+function setSize(w,h){W=+w;H=+h;ws.value=W;hs.value=H;document.getElementById('wv').textContent=W;document.getElementById('hv').textContent=H;
+px=Math.max(-W/2+20,Math.min(W/2-20,px));py=Math.max(-H/2+20,Math.min(H/2-20,py));build()}
+ws.oninput=()=>setSize(ws.value,hs.value);hs.oninput=()=>setSize(ws.value,hs.value);
+document.querySelectorAll('.pre button').forEach(b=>b.onclick=()=>setSize(b.dataset.w,b.dataset.h));
+const kmap={ArrowRight:'r',KeyD:'r',ArrowLeft:'l',KeyA:'l',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
+addEventListener('keydown',e=>{const k=kmap[e.code];if(k&&demoOn()){keys[k]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{const k=kmap[e.code];if(k)keys[k]=0});
+document.querySelectorAll('.dp button').forEach(b=>{const k=b.dataset.k;
+b.onpointerdown=e=>{keys[k]=1;e.preventDefault()};['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=0))});
+const vn=['rộng bản đồ','cao bản đồ','x nhân vật','y nhân vật','camera x','camera y'],vb=document.getElementById('vars');
+vn.forEach(n=>{const d=document.createElement('div');d.innerHTML=n+'<b></b>';vb.appendChild(d)});
+const vv=[...vb.querySelectorAll('b')],st=document.getElementById('st');
+function update(){
+moving=false;
+if(keys.r){px+=speed;dir='r';moving=true}
+if(keys.l){px-=speed;dir='l';moving=true}
+if(keys.u){py+=speed;dir='u';moving=true}
+if(keys.d){py-=speed;dir='d';moving=true}
+const mx=W/2-20,my=H/2-20;
+px=Math.max(-mx,Math.min(mx,px));py=Math.max(-my,Math.min(my,py));
+const lx=W/2-240,ly=H/2-180;
+camX=Math.max(-lx,Math.min(lx,px));camY=Math.max(-ly,Math.min(ly,py))}
+const sx=x=>SW/2+x-camX,sy=y=>SH/2-(y-camY);
+function tree(x,y){cx.fillStyle='#8a5a2b';cx.fillRect(x-3,y-4,6,14);cx.fillStyle='#2f9e44';cx.beginPath();cx.arc(x,y-14,15,0,7);cx.fill();cx.fillStyle='#51cf66';cx.beginPath();cx.arc(x-4,y-18,8,0,7);cx.fill()}
+function hero(x,y,t){const b=moving?Math.sin(t/70)*2:0;
+cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(x,y+14,12,5,0,0,7);cx.fill();
+cx.fillStyle='#3b82f6';cx.fillRect(x-8,y-4+b,16,16);
+cx.fillStyle='#fcd5b0';cx.beginPath();cx.arc(x,y-12+b,10,0,7);cx.fill();
+cx.fillStyle='#5b3a1e';cx.beginPath();cx.arc(x,y-13+b,10,dir=='u'?0:Math.PI,dir=='u'?7:0);cx.fill();
+cx.fillStyle='#1d2b53';const ex=dir=='d'?[-4,4]:dir=='l'?[-6]:dir=='r'?[6]:[];
+ex.forEach(o=>{cx.beginPath();cx.arc(x+o,y-10+b,1.8,0,7);cx.fill()})}
+function draw(t){
+cx.fillStyle='#7ccd5a';cx.fillRect(0,0,SW,SH);
+cx.fillStyle='rgba(255,255,255,.08)';
+for(let g=Math.floor((camX-SW/2)/60);g<=Math.ceil((camX+SW/2)/60);g++)if(g%2)cx.fillRect(sx(g*60),0,60,SH);
+cx.fillStyle='#e8cb94';cx.fillRect(sx(-W/2),sy(20),W,40);cx.fillRect(sx(-20),sy(H/2),40,H);
+cx.fillStyle='#4dabf7';cx.beginPath();cx.ellipse(sx(W*.28),sy(H*.22),Math.min(120,W*.11),Math.min(80,H*.09),0,0,7);cx.fill();
+let done=false;
+for(const o of objs){if(!done&&o.y<py){hero(sx(px),sy(py),t);done=true}
+const x=sx(o.x),y=sy(o.y);if(x<-30||x>SW+30||y<-30||y>SH+40)continue;
+if(o.t){cx.fillStyle=o.c;cx.beginPath();cx.arc(x,y,4,0,7);cx.fill()}else tree(x,y)}
+if(!done)hero(sx(px),sy(py),t);
+cx.lineWidth=14;cx.strokeStyle='#8b5a2b';cx.strokeRect(sx(-W/2)+7,sy(H/2)+7,W-14,H-14);
+const k=Math.min(100/W,75/H),mw=W*k,mh=H*k,ox=SW-mw-10,oy=10;
+cx.fillStyle='rgba(20,40,20,.55)';cx.fillRect(ox,oy,mw,mh);
+cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.strokeRect(ox+(camX+W/2-SW/2)*k,oy+(H/2-camY-SH/2)*k,SW*k,SH*k);
+cx.fillStyle='#ffc933';cx.beginPath();cx.arc(ox+(px+W/2)*k,oy+(H/2-py)*k,2.5,0,7);cx.fill()}
+let lastMsg='';
+function frame(t){update();draw(t);
+[W,H,Math.round(px),Math.round(py),Math.round(camX),Math.round(camY)].forEach((v,i)=>vv[i].textContent=v);
+const e=Math.abs(px)>=W/2-20||Math.abs(py)>=H/2-20,m=e?'🚧 Chạm biên bản đồ: nhân vật không đi ra ngoài được!':'Dùng phím mũi tên, WASD hoặc nút bên dưới để đi.';
+if(m!==lastMsg){st.textContent=m;lastMsg=m}
+requestAnimationFrame(frame)}
+setSize(700,520);requestAnimationFrame(frame);
+
+/* Cấp 2-4 */
+const big=[...document.querySelectorAll('[data-lv]')],sub=[...document.querySelectorAll('[data-sb]')];
+const c2=document.getElementById('cv2'),g=c2.getContext('2d'),T=40,
+BIO=['#7ccd5a','#f1dd9a','#9bd3f5','#c8b79a','#a5d86b'],BN=['Rừng','Sa mạc','Hồ','Núi','Đồng cỏ'];
+let M={lv:2,pc:3,pr:3,w:1440,h:1080,x:0,y:0,cx:0,cy:0,d:'d',mv:false,list:[],cols:36,rows:28,zone:1,smooth:false,seed:3,drawn:0};
+const rng=s=>()=>(s=(s*1664525+1013904223)%4294967296)/4294967296;
+
+/* Vẽ 6 loại ô (toạ độ trong ô 40x40, gốc ở góc trên-trái) */
+function drawTile(c,id,X,Y,k){c.save();c.translate(X,Y);c.scale(k,k);
+const R=(o,x,y,w,h)=>{c.fillStyle=o;c.fillRect(x,y,w,h)},C=(o,x,y,r)=>{c.fillStyle=o;c.beginPath();c.arc(x,y,r,0,7);c.fill()},
+L=(o,p,w)=>{c.strokeStyle=o;c.lineWidth=w||2;c.lineCap='round';c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke()},
+P=(o,p)=>{c.fillStyle=o;c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.fill()},
+W=(y,x)=>{c.strokeStyle='#cdeaff';c.lineWidth=2;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+6,y-6,x+12,y);c.quadraticCurveTo(x+18,y+6,x+24,y);c.stroke()},
+tuft=(x,y)=>L('#4fa63a',[[x-3,y-6],[x,y],[x,y-8],[x,y],[x+3,y-6]]);
+R(['#7ccd5a','#c9a26b','#c9a26b','#4dabf7','#868e96','#7ccd5a'][id-1],0,0,40.8,40.8);
+if(id==1){[[8,14],[28,10],[16,32]].forEach(p=>tuft(p[0],p[1]));C('#fff',32,30,2.6);C('#ffd43b',32,30,1.2)}
+if(id==2||id==3){[[[0,13],[40,13]],[[0,27],[40,27]],[[14,0],[14,13]],[[28,13],[28,27]],[[14,27],[14,40]]].forEach(p=>L('#a07c47',p));[[3,6],[37,20],[3,34]].forEach(p=>C('#6b4a22',p[0],p[1],1.2))}
+if(id==3){R('#5b3a1e',6,2,28,36);R('#7a4f26',10,6,20,28);L('#5b3a1e',[[20,6],[20,34]],1.5);C('#ffc933',27,21,3)}
+if(id==4){W(12,4);W(29,12);C('#fff',33,7,1.6)}
+if(id==5){P('#adb5bd',[[3,3],[22,3],[16,18],[3,14]]);P('#5f676e',[[22,26],[37,19],[37,37],[18,37]]);L('#495057',[[24,5],[20,15],[27,22]])}
+if(id==6){tuft(6,36);tuft(34,36);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(20,36,12,4,0,0,7);c.fill();R('#8a5a2b',17,22,6,14);C('#2f9e44',20,15,13);C('#2b8a3e',27,20,5);C('#51cf66',15,11,6)}
+c.restore()}
+const TD=[['Cỏ',['Hình vuông 40×40 tô #7ccd5a, không viền.','3 nhúm cỏ #4fa63a, mỗi nhúm là 3 nét ngắn xoè như chiếc quạt: ở trên-trái, trên-phải và dưới-giữa.','1 bông hoa ở dưới-phải: chấm trắng nhỏ, giữa là chấm vàng #ffd43b.']],
+['Sàn gỗ',['Hình vuông tô #c9a26b.','2 đường kẻ ngang #a07c47 nét dày 2, ở độ cao 13 và 27, chia ô thành 3 hàng ván.','Vạch dọc ngắn #a07c47 làm khe nối ván, lệch nhau: hàng trên ở x = 14, hàng giữa ở x = 28, hàng dưới ở x = 14.','3 chấm đinh nâu #6b4a22 nhỏ ở sát mép trái và phải.']],
+['Cửa',['Nền là ô sàn gỗ (vẽ y như ô 2).','Khung cửa: hình chữ nhật #5b3a1e rộng 28, cao 36, đặt giữa ô.','Cánh cửa: hình chữ nhật #7a4f26 rộng 20, cao 28 nằm trong khung; một vạch dọc nâu đậm ở giữa chia hai cánh.','Núm cửa: chấm vàng #ffc933 bán kính 3 ở bên phải cánh cửa.']],
+['Nước',['Hình vuông tô #4dabf7.','2 đường sóng #cdeaff nét dày 2: sóng trên ở độ cao 12 bên trái, sóng dưới ở độ cao 29 lệch sang phải. Mỗi sóng gồm một cung cong lên rồi một cung cong xuống.','1 chấm sáng trắng nhỏ ở góc trên-phải.']],
+['Đá',['Hình vuông tô #868e96.','Mảng sáng #adb5bd: hình tứ giác ở góc trên-trái.','Mảng tối #5f676e: hình tứ giác ở góc dưới-phải.','Vết nứt #495057 nét dày 2: đường gấp khúc 3 điểm đi từ trên xuống giữa ô.']],
+['Cây',['Nền là ô cỏ (tô #7ccd5a, thêm 2 nhúm cỏ nhỏ ở hai góc dưới).','Bóng: hình elip đen mờ ở dưới gốc cây.','Thân: hình chữ nhật #8a5a2b rộng 6, cao 14.','Tán: hình tròn #2f9e44 bán kính 13 đè lên đầu thân; thêm mảng tối tròn #2b8a3e ở dưới-phải và mảng sáng tròn #51cf66 ở trên-trái.']]];
+document.querySelectorAll('.tiles').forEach(el=>TD.forEach((t,i)=>{const d=document.createElement('div');d.className='tc';d.innerHTML='<canvas width="120" height="120"></canvas><h3></h3><ul></ul>';
+d.querySelector('h3').textContent='Trang phục '+(i+1)+': '+t[0];t[1].forEach(x=>{const li=document.createElement('li');li.textContent=x;d.querySelector('ul').appendChild(li)});
+drawTile(d.querySelector('canvas').getContext('2d'),i+1,0,0,3);el.appendChild(d)}));
+
+/* Bản đồ cho demo */
+function mkZone(z){const cols=z==1?36:20,rows=z==1?28:16,r=rng(M.seed*7+z),L=[];
+for(let i=0;i<cols*rows;i++){const c=i%cols,w=(i/cols)|0,n=r(),e=!c||!w||c==cols-1||w==rows-1;
+L.push(z==1?(e?4:n<.1?4:n<.2?6:1):(e?5:n<.08?5:2))}
+const h=cols/2,v=rows/2;for(let w=v-3;w<v+3;w++)for(let c=h-3;c<h+3;c++)L[w*cols+c]=z==1?1:2;
+if(M.lv==4)L[v*cols+h+4]=3;return L}
+function load(z){M.zone=z;M.list=mkZone(z);M.cols=z==1?36:20;M.rows=z==1?28:16;M.w=M.cols*T;M.h=M.rows*T}
+function init(){if(M.lv==2){M.w=M.pc*480;M.h=M.pr*360}else load(M.zone);M.x=M.y=M.cx=M.cy=0}
+function tile(x,y){const c=Math.floor((x+M.w/2)/T),r=Math.floor((M.h/2-y)/T);return c<0||r<0||c>=M.cols||r>=M.rows?5:M.list[r*M.cols+c]}
+function step(){M.mv=false;const s=3;
+for(const[k,dx,dy]of[['r',s,0],['l',-s,0],['u',0,s],['d',0,-s]])if(keys[k]){M.d=k;M.mv=true;const nx=M.x+dx,ny=M.y+dy;
+if(M.lv==2||tile(nx+Math.sign(dx)*12,ny+Math.sign(dy)*12)<4){M.x=nx;M.y=ny}}
+M.x=Math.max(-M.w/2+20,Math.min(M.w/2-20,M.x));M.y=Math.max(-M.h/2+20,Math.min(M.h/2-20,M.y));
+if(M.lv==4&&tile(M.x,M.y)==3){load(M.zone==1?2:1);M.x=M.y=M.cx=M.cy=0}
+if(M.smooth&&M.lv==4){M.cx+=(M.x-M.cx)/6;M.cy+=(M.y-M.cy)/6}else{M.cx=M.x;M.cy=M.y}
+const lx=M.w/2-240,ly=M.h/2-180;M.cx=Math.max(-lx,Math.min(lx,M.cx));M.cy=Math.max(-ly,Math.min(ly,M.cy))}
+function piece(n,X,Y){const b=n%5,q=rng(n*13+5),r=()=>q();g.fillStyle=BIO[b];g.fillRect(X,Y,480,360);
+const tri=(o,a,b2,d)=>{g.fillStyle=o;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b2[0],b2[1]);g.lineTo(d[0],d[1]);g.fill()},dot=(o,x,y,rr)=>{g.fillStyle=o;g.beginPath();g.arc(x,y,rr,0,7);g.fill()};
+if(b==0){g.fillStyle='#e8cb94';g.fillRect(X,Y+170,480,26);for(let k=0;k<14;k++)tree(X+30+r()*420,Y+60+r()*290)}
+if(b==1){for(let k=0;k<3;k++){g.fillStyle='#e3c777';g.beginPath();g.ellipse(X+80+k*160,Y+250+r()*50,70,22,0,0,7);g.fill()}
+for(let k=0;k<3;k++){const x=X+60+r()*360,y=Y+100+r()*180;g.fillStyle='#2f9e44';g.fillRect(x-4,y-28,8,28);g.fillRect(x-14,y-20,5,12);g.fillRect(x-14,y-20,14,4);g.fillRect(x+9,y-24,5,12);g.fillRect(x,y-24,14,4)}
+for(let k=0;k<6;k++)dot('#a89a78',X+r()*480,Y+r()*360,3)}
+if(b==2){g.fillStyle='#4dabf7';g.beginPath();g.ellipse(X+240,Y+180,130,75,0,0,7);g.fill();g.strokeStyle='#cdeaff';g.lineWidth=2;
+for(let k=0;k<3;k++){g.beginPath();g.moveTo(X+170+k*50,Y+150+k*20);g.quadraticCurveTo(X+182+k*50,Y+140+k*20,X+194+k*50,Y+150+k*20);g.stroke()}
+for(let k=0;k<3;k++)dot('#2f9e44',X+200+k*45,Y+190+(k%2)*20,8);for(let k=0;k<4;k++)tree(X+30+r()*60,Y+60+r()*280)}
+if(b==3){for(let k=0;k<4;k++){const x=X+60+k*120,hh=90+r()*50;tri('#868e96',[x-60,Y+300],[x,Y+300-hh],[x+60,Y+300]);tri('#fff',[x-14,Y+300-hh+24],[x,Y+300-hh],[x+14,Y+300-hh+24])}
+for(let k=0;k<6;k++)dot('#a89a78',X+r()*480,Y+310+r()*40,4)}
+if(b==4)for(let k=0;k<18;k++)dot(['#ff6b6b','#ffd43b','#f783ac','#fff','#da77f2'][k%5],X+20+r()*440,Y+20+r()*320,4)}
+function draw2(t){cx=g;const sx=x=>SW/2+x-M.cx,sy=y=>SH/2-(y-M.cy);
+if(M.lv==2){for(let r=0;r<M.pr;r++)for(let c=0;c<M.pc;c++){const n=r*M.pc+c,X=sx(c*480-M.w/2),Y=sy(M.h/2-r*360);
+if(X>SW||X+480<0||Y>SH||Y+360<0)continue;piece(n,X,Y);
+g.strokeStyle='#fff';g.setLineDash([8,6]);g.lineWidth=3;g.strokeRect(X+1.5,Y+1.5,477,357);g.setLineDash([]);
+g.fillStyle='rgba(0,0,0,.5)';g.font='800 22px Nunito,sans-serif';g.textAlign='center';g.fillText('Mảnh '+(n+1)+': '+BN[n%5],X+240,Y+30)}}
+else{const c0=Math.max(0,Math.floor((M.cx-240+M.w/2)/T)),r0=Math.max(0,Math.floor((M.h/2-M.cy-180)/T));M.drawn=0;
+for(let r=r0;r<r0+10&&r<M.rows;r++)for(let c=c0;c<c0+13&&c<M.cols;c++){drawTile(g,M.list[r*M.cols+c],sx(c*T-M.w/2),sy(M.h/2-r*T),1);M.drawn++}}
+dir=M.d;moving=M.mv;hero(sx(M.x),sy(M.y),t);cx=cx0}
+const st2=document.getElementById('st2'),h2=document.getElementById('h2'),dm2=document.getElementById('dm2');
+function f2(t){if(curL>1&&curS=='d'){step();draw2(t);
+let s='rộng × cao: '+M.w+'×'+M.h+' | x: '+Math.round(M.x)+', y: '+Math.round(M.y)+' | camera: '+Math.round(M.cx)+', '+Math.round(M.cy);
+if(M.lv>2){const id=tile(M.x,M.y),c=Math.floor((M.x+M.w/2)/T),r=Math.floor((M.h/2-M.y)/T);s+=' | ô đang đứng: loại '+id+', mục '+(r*M.cols+c+1)+' | đang vẽ '+M.drawn+' ô trên tổng '+M.cols*M.rows+(M.lv==4?' | vùng '+M.zone:'')}
+h2.textContent=s}requestAnimationFrame(f2)}
+requestAnimationFrame(f2);
+const dp2=document.querySelector('#p1d .dp').cloneNode(true);document.getElementById('dpw').appendChild(dp2);
+dp2.querySelectorAll('button').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{keys[k]=1;e.preventDefault()};['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=0))});
+document.getElementById('pc').onchange=e=>{M.pc=+e.target.value;init()};document.getElementById('pr').onchange=e=>{M.pr=+e.target.value;init()};
+document.getElementById('nm').onclick=()=>{M.seed++;init()};document.getElementById('sm').onchange=e=>M.smooth=e.target.checked;
+const msg={2:'Đường nét đứt là chỗ hai mảnh gặp nhau. Mỗi mảnh vẽ riêng 480×360.',3:'Nước, đá, cây chặn đường. Chỉ những ô trong màn hình mới được vẽ.',4:'Đi vào ô cửa nâu có núm vàng để đổi vùng. Mỗi vùng một cỡ khác nhau.'};
+const LD=['Cấp 1 – Mới học: vẽ cả thế giới thành một ảnh nền (tối đa 720×540).','Cấp 2 – Khá: ghép nhiều mảnh 480×360, mỗi bạn vẽ một mảnh.','Cấp 3 – Nâng cao: bản đồ ô vuông lưu trong danh sách, có va chạm.','Cấp 4 – Rất giỏi: nhiều vùng, cửa dịch chuyển, camera mượt.'];
+function show(L,s){curL=L;curS=s;big.forEach(b=>b.setAttribute('aria-selected',b.dataset.lv==L));sub.forEach(b=>b.setAttribute('aria-selected',b.dataset.sb==s));
+document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id=='p'+L+s));document.getElementById('ld').textContent=LD[L-1];
+if(L>1){if(M.lv!=L){M.lv=L;M.zone=1;init();document.querySelectorAll('.ctl').forEach(c=>c.hidden=c.dataset.m!=L);st2.textContent=msg[L]}
+if(s=='d')document.getElementById('p'+L+'d').appendChild(dm2)}}
+big.forEach(b=>b.onclick=()=>show(+b.dataset.lv,curS));sub.forEach(b=>b.onclick=()=>show(curL,b.dataset.sb));
+
+/* Bộ sinh lệnh Scratch đầy đủ */
+const mv=coll=>{const o=[];[['phải','x',1],['trái','x',-1],['lên','y',1],['xuống','y',-1]].forEach(([n,a,s])=>{const v='['+a+' nhân vật]',st=s>0?'4':'(0 - 4)';
+o.push('2 ct nếu ‹phím [mũi tên '+n+'] được nhấn?› thì');
+if(!coll)o.push('3 va thay đổi '+v+' một lượng '+st,'3 lk chuyển sang trang phục ['+n+']');
+else o.push('3 lk chuyển sang trang phục ['+n+']','3 mc loại ô tại '+(a=='x'?'('+v+' '+(s>0?'+':'-')+' 16) [y nhân vật]':'[x nhân vật] ('+v+' '+(s>0?'+':'-')+' 16)'),'3 ct nếu ‹[loại ô] < 4› thì','4 va thay đổi '+v+' một lượng '+st)});return o};
+const kn=(coll,ex)=>['0 ev Khi bấm vào cờ xanh','1 va đặt [sẵn sàng] thành 0','1 va đặt [x nhân vật] thành 0','1 va đặt [y nhân vật] thành 0','1 va đặt [camera x] thành 0','1 va đặt [camera y] thành 0','1 lk chuyển sang trang phục [xuống]','1 lk đi tới lớp [trước]','1 ct chờ cho đến khi ‹[sẵn sàng] = 1›','1 ct lặp lại mãi mãi',...mv(coll),...(ex||[]),'2 mc giới hạn nhân vật','2 mc cập nhật camera'].join('\n');
+const clr=(L,v)=>['1 va đặt [hàng] thành (([số hàng] / 2) - 2)','1 ct lặp lại 6 lần','2 va đặt [cột] thành (([số cột] / 2) - 2)','2 ct lặp lại 6 lần','3 va thay thế mục ((([hàng] - 1) * [số cột]) + [cột]) của ['+L+'] bằng '+v,'3 va thay đổi [cột] một lượng 1','2 va thay đổi [hàng] một lượng 1'];
+const gen=(L,cave)=>{const ed='(([cột] = 1) hoặc ([cột] = [số cột])) hoặc (([hàng] = 1) hoặc ([hàng] = [số hàng]))',a='['+L+']';
+return ['1 va đặt [hàng] thành 1','1 ct lặp lại [số hàng] lần','2 va đặt [cột] thành 1','2 ct lặp lại [số cột] lần','3 ct nếu ‹'+ed+'› thì','4 va thêm '+(cave?5:4)+' vào '+a,'3 ct nếu không thì','4 va đặt [n] thành (chọn ngẫu nhiên từ 1 đến '+(cave?12:10)+')','4 ct nếu ‹[n] = 1› thì','5 va thêm '+(cave?5:4)+' vào '+a,'4 ct nếu không thì',
+...(cave?['5 va thêm 2 vào '+a]:['5 ct nếu ‹[n] = 2› thì','6 va thêm 6 vào '+a,'5 ct nếu không thì','6 va thêm 1 vào '+a]),'3 va thay đổi [cột] một lượng 1','2 va thay đổi [hàng] một lượng 1']};
+const door=L=>'1 va thay thế mục ((([số hàng] / 2) * [số cột]) + (([số cột] / 2) + 5)) của ['+L+'] bằng 3';
+const tv=(n,cols,rows,cave)=>['0 df định nghĩa tạo vùng '+n,'1 va đặt [số cột] thành '+cols,'1 va đặt [số hàng] thành '+rows,'1 va xoá tất cả khỏi [vùng '+n+']',...gen('vùng '+n,cave),...clr('vùng '+n,cave?2:1),door('vùng '+n)].join('\n');
+const oi=(ex,sz)=>['0 ev Khi bấm vào cờ xanh','1 lk ẩn','1 lk đi tới lớp [sau cùng]',...ex,'1 va đặt [sẵn sàng] thành 1','1 ct lặp lại mãi mãi','2 pb xoá tất cả','2 mc vẽ bản đồ'].join('\n');
+const sf=S.f.split('\n');
+Object.assign(S,{
+e2:S.e.replace('2 ct tạo bản sao của [tôi]','2 ct tạo bản sao của [tôi]\n2 ct chờ 0 giây').replace('\n0 ev Khi tôi bắt đầu','\n1 va đặt [sẵn sàng] thành 1\n0 ev Khi tôi bắt đầu'),
+kn2:kn(0),kn3:kn(1),kn4:kn(1,['2 mc kiểm tra cửa']),
+lo:S.g.split('\n').slice(0,4).join('\n'),
+vb:sf.slice(sf.findIndex(l=>l.startsWith('0 df')&&l.includes('vẽ bản đồ'))).join('\n'),
+o3:oi(['1 va đặt [số cột] thành 36','1 va đặt [số hàng] thành 28','1 va đặt [rộng bản đồ] thành ([số cột] * 40)','1 va đặt [cao bản đồ] thành ([số hàng] * 40)','1 mc tạo bản đồ']),
+tb3:['0 df định nghĩa tạo bản đồ','1 va xoá tất cả khỏi [bản đồ]',...gen('bản đồ',0),'1 mc dọn chỗ xuất phát'].join('\n'),
+dc3:['0 df định nghĩa dọn chỗ xuất phát',...clr('bản đồ',1)].join('\n'),
+o4:oi(['1 mc tạo vùng 1','1 mc tạo vùng 2','1 mc nạp vùng 1']),
+tv1:tv(1,36,28,0),tv2:tv(2,20,16,1),
+kd:'0 df định nghĩa kiểm tra cửa\n1 mc loại ô tại [x nhân vật] [y nhân vật]\n1 ct nếu ‹[loại ô] = 3› thì\n2 ct nếu ‹[vùng] = 1› thì\n3 mc nạp vùng 2\n2 ct nếu không thì\n3 mc nạp vùng 1\n2 va đặt [x nhân vật] thành 0\n2 va đặt [y nhân vật] thành 0\n2 va đặt [camera x] thành 0\n2 va đặt [camera y] thành 0',
+cm:S.d.replace('1 va đặt [camera x] thành [x nhân vật]','1 va đặt [camera x] thành ([camera x] + (([x nhân vật] - [camera x]) / 6))').replace('1 va đặt [camera y] thành [y nhân vật]','1 va đặt [camera y] thành ([camera y] + (([y nhân vật] - [camera y]) / 6))')});
+S.nv=S.h;
+
+const CM={2:[
+['Hiệp sĩ: chương trình chính (4 hướng)','kn2','Mỗi vòng lặp đọc 4 phím mũi tên, đổi vị trí rồi gọi hai khối giới hạn và cập nhật camera. “Chờ cho đến khi sẵn sàng” để đợi nhân vật “Mảnh” tính xong kích thước thế giới.'],
+['Mảnh: tạo lưới bản sao và xếp vị trí','e2','Nhân vật gốc ẩn đi, tính rộng, cao bản đồ rồi tạo mỗi mảnh một bản sao. Bản sao thứ n có cột = (n − 1) chia dư số cột, hàng = làm tròn xuống của (n − 1) chia số cột; từ đó tính được toạ độ tâm mảnh trong thế giới.'],
+['Khối giới hạn nhân vật','c','Giữ nhân vật trong thế giới: cách mép nửa thân (20 điểm ảnh).'],
+['Khối cập nhật camera','d','Camera bám theo nhân vật nhưng bị giữ lại để màn hình không lòi ra ngoài bản đồ (nửa sân khấu là 240 và 180). Cuối khối, nhân vật được đặt vào vị trí trên màn hình.']],
+3:[
+['Hiệp sĩ: chương trình chính (4 hướng, có va chạm)','kn3','Với mỗi hướng: đổi trang phục, hỏi “ô phía trước là loại gì” (điểm cách tâm 16 điểm ảnh), chỉ bước khi ô có số nhỏ hơn 4 (cỏ, sàn, cửa).'],
+['Khối loại ô tại (tx, ty)','lo','Đổi toạ độ thế giới thành cột, hàng rồi đọc loại ô tương ứng trong danh sách “bản đồ”, kết quả để vào biến loại ô.'],
+['Khối giới hạn nhân vật','c','Vẫn cần dù đã có viền nước, phòng khi em đổi bản đồ.'],
+['Khối cập nhật camera','d','Giống Cấp 2.'],
+['Ô: chương trình chính','o3','Nhân vật “Ô” ẩn đi, đặt kích thước thế giới, tạo bản đồ một lần, rồi mỗi khung hình xoá nét vẽ cũ và in lại các ô đang nhìn thấy.'],
+['Ô: khối tạo bản đồ','tb3','Duyệt từng hàng, từng cột: ô ở viền là nước (4); ô bên trong có 10% nước, 10% cây (6), còn lại cỏ (1). Cuối cùng gọi khối dọn chỗ xuất phát.'],
+['Ô: khối dọn chỗ xuất phát','dc3','Biến 6 × 6 ô quanh tâm thành cỏ để nhân vật không bị nước hay cây chặn ngay khi bắt đầu.'],
+['Ô: khối vẽ bản đồ','vb','Tìm ô đầu tiên trong màn hình, rồi duyệt 13 cột × 10 hàng. Với mỗi ô còn nằm trong bản đồ: đổi sang trang phục đúng loại, đi tới vị trí trên màn hình, in dấu.']],
+4:[
+['Hiệp sĩ: chương trình chính (4 hướng, va chạm, cửa)','kn4','Giống Cấp 3, thêm khối kiểm tra cửa sau khi di chuyển.'],
+['Khối kiểm tra cửa','kd','Nếu ô đang đứng là cửa (số 3) thì đổi sang vùng còn lại, đưa nhân vật và camera về tâm vùng mới.'],
+['Khối loại ô tại (tx, ty)','lo','Giống Cấp 3; luôn đọc từ danh sách “bản đồ” của vùng hiện tại.'],
+['Khối giới hạn nhân vật','c','Dùng rộng, cao bản đồ của vùng hiện tại nên tự đúng ở mọi vùng.'],
+['Khối cập nhật camera (camera mượt)','cm','Hai dòng đầu cho camera đi 1/6 quãng đường tới nhân vật mỗi khung hình; phần giữ camera trong bản đồ vẫn như cũ.'],
+['Ô: chương trình chính','o4','Tạo hai vùng một lần, nạp vùng 1, báo sẵn sàng rồi mỗi khung hình vẽ lại bản đồ.'],
+['Ô: khối tạo vùng 1 (đồng cỏ 36 × 28)','tv1','Giống khối tạo bản đồ của Cấp 3 nhưng ghi vào danh sách “vùng 1”, thêm ô cửa ở cuối.'],
+['Ô: khối tạo vùng 2 (hang 20 × 16)','tv2','Viền đá (5), bên trong 1/12 đá, còn lại sàn (2); dọn 6 × 6 ô quanh tâm thành sàn và đặt ô cửa.'],
+['Ô: khối nạp vùng (số)','nv','Đặt số cột, số hàng của vùng, tính rộng, cao bản đồ rồi chép từng mục của danh sách vùng vào “bản đồ”.'],
+['Ô: khối vẽ bản đồ','vb','Giống Cấp 3.']]};
+const INTRO='<div class="card"><h2>Cách đọc và dùng</h2><p>Mỗi khối màu là một lệnh Scratch, thụt vào là lệnh nằm bên trong. Khối đỏ hồng và khối “định nghĩa” là khối em tự tạo ở nhóm “Khối của tôi”: hãy <b>tích ô “Chạy mà không làm mới màn hình”</b> cho mọi khối “định nghĩa”, nếu không game sẽ giật hoặc rất chậm. Bên trong dấu tròn xanh là phép tính, chữ trắng là biến. Thứ tự đọc từ trên xuống; tên nhân vật ghi ở tiêu đề mỗi khung.</p></div>';
+[2,3,4].forEach(L=>document.getElementById('p'+L+'c').innerHTML=INTRO+CM[L].map(a=>'<div class="card"><h2></h2><p></p><div class="sc" data-s="'+a[1]+'"></div></div>').join(''));
+[2,3,4].forEach(L=>document.querySelectorAll('#p'+L+'c .card').forEach((c,i)=>{if(i){c.querySelector('h2').textContent=CM[L][i-1][0];c.querySelector('p').textContent=CM[L][i-1][2]}}));
+renderSC();show(1,'d');
+</script>
+</body>
+</html>
