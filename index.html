@@ -3,83 +3,2766 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trang chủ - ITT Club</title>
+    <title>ITT club</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải bộ Font tiếng Việt đa dạng -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Quicksand:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        banner: '#155e7a',
+                        sidebar: '#f1f3f5',
+                        lesson: '#00a651',
+                        lessonHover: '#008f45',
+                        lessonActive: '#007337',
+                    }
+                }
+            }
+        };
+    </script>
+
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-            text-align: center;
+        /* Tùy chỉnh thanh cuộn tinh tế */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
         }
-        header {
-            background-color: #ffffff;
-            padding: 0;
-            margin: 0;
+        ::-webkit-scrollbar-track {
+            background: transparent;
         }
-        .banner {
-            max-width: 100%;
-            height: auto;
-            display: block;
-            margin: 0 auto;
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
         }
-        main {
-            flex: 1;
-            padding: 40px 20px;
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
         }
-        .btn {
-            display: inline-block;
-            margin: 10px;
-            padding: 12px 24px;
-            color: white;
-            background-color: #4CAF50;
-            border: none;
-            border-radius: 5px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            font-family: inherit;
-            transition: background-color 0.3s;
+
+        /* Hiệu ứng xoay mũi tên Accordion */
+        .accordion-arrow {
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        .btn:hover {
-            background-color: #45a049;
+        .accordion-open .accordion-arrow {
+            transform: rotate(90deg);
         }
-        footer {
-            background-color: #333;
-            color: white;
-            padding: 20px 0;
-            line-height: 1.6;
-            margin-top: auto;
+
+        /* Hiệu ứng đóng mở danh sách bài học */
+        .accordion-content {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .accordion-open .accordion-content {
+            grid-template-rows: 1fr;
+        }
+        .accordion-inner {
+            overflow: hidden;
+        }
+
+        /* Hiệu ứng thu gọn / mở rộng mượt mà cho Sidebar trên máy tính */
+        #sidebar {
+            transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+                        transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                        opacity 0.2s ease;
+        }
+
+        /* Cho phép cuộn dọc thoải mái khi bật chế độ toàn màn hình trên khung nội dung */
+        #contentPane:fullscreen {
+            overflow-y: auto;
+        }
+
+        /* Hiệu ứng tương tác mượt cho nút bài học tùy biến (màu sắc hoặc ảnh nền) */
+        .lesson-custom-btn {
+            transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+        }
+        .lesson-custom-btn:hover {
+            filter: brightness(0.95);
+        }
+        .lesson-custom-btn:active {
+            transform: scale(0.98);
         }
     </style>
 </head>
-<body>
+<body class="min-h-screen w-full overflow-x-hidden flex flex-col bg-white text-slate-800 select-none">
 
-    <header>
-        <img src="https://i.ibb.co/fGM1crXt/banner-01.png" alt="Banner ITT Club" class="banner">
+    <!-- ================= 1. BANNER TRÊN CÙNG (Cuộn theo trang & bấm để về Trang chủ) ================= -->
+    <header id="bannerHeader" onclick="handleBannerClick(event)" title="Bấm vào banner để quay lại Trang chủ" class="relative w-full h-[130px] sm:h-[148px] shrink-0 bg-banner flex items-center justify-center overflow-hidden shadow-sm z-20 transition-all cursor-pointer">
+        <!-- Ảnh nền banner: co giãn chiều dọc theo đúng kích thước/tỷ lệ ảnh, không phủ lớp làm tối -->
+        <img id="bannerImage" alt="Banner" class="hidden w-full h-auto block z-0">
+
+        <!-- Nút mở Sidebar trên thiết bị di động -->
+        <button id="mobileMenuBtn" type="button" onclick="event.stopPropagation(); toggleMobileSidebar()" class="lg:hidden absolute left-3 top-3 z-20 p-2.5 rounded-lg bg-white/15 hover:bg-white/25 text-white backdrop-blur-sm transition active:scale-95 cursor-pointer" title="Mở danh mục bài học">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+        </button>
+
+        <!-- Dòng chữ trung tâm đúng theo ảnh mẫu -->
+        <div id="bannerPlaceholderText" class="relative z-10 text-center px-6">
+            <h1 class="text-white text-xl sm:text-2xl font-medium tracking-wide drop-shadow-sm">
+                Hình ảnh banner (để chèn ảnh)
+            </h1>
+        </div>
+
+        <!-- Nút Quản trị & Xuất bản dạng icon ổ khóa, đặt đè ở góc dưới bên phải banner -->
+        <button id="adminLockBtn" type="button" onclick="event.stopPropagation(); handleAdminButtonClick()" class="absolute right-3 bottom-3 z-20 p-2.5 rounded-xl bg-black/25 hover:bg-black/45 text-white/90 hover:text-white backdrop-blur-sm border border-white/20 transition-all active:scale-95 cursor-pointer shadow-md" title="Quản trị &amp; Xuất bản (Chỉ dành cho quản trị viên)">
+            <!-- Icon ổ khóa đóng (chưa đăng nhập) -->
+            <svg id="lockIconClosed" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+            <!-- Icon ổ khóa mở (đã đăng nhập quản trị) -->
+            <svg id="lockIconOpen" class="hidden w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+            </svg>
+            <!-- Chấm vàng cảnh báo khi quản trị viên có thay đổi chưa đẩy lên GitHub -->
+            <span id="unsavedDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-banner animate-pulse"></span>
+        </button>
     </header>
 
-    <main>
-        <h2>Bài tập</h2>
-        <!-- Thêm '_blank' vào lệnh window.open để mở tab mới -->
-        <button class="btn" onclick="window.open('https://hqphuc.github.io/ittclub/halloween01.html', '_blank')">Hứng kẹo Halloween</button>
-        <button class="btn" onclick="window.open('https://hqphuc.github.io/ittclub/halloween02.html', '_blank')">Halloween Shooting</button>
-        <button class="btn" onclick="window.open('https://hqphuc.github.io/ittclub/Luyen-go-ban-phim.html', '_blank')">Luyện gõ bàn phím</button>
-        <button class="btn" onclick="window.open('https://hqphuc.github.io/ittclub/ecoland.html', '_blank')">ECOLAND</button>
-        <button class="btn" onclick="window.open('https://hqphuc.github.io/ittclub/nhanhtaylemat.html', '_blank')">NHANH TAY LẸ MẮT</button>
-        <button class="btn" onclick="window.open('https://hqphuc.github.io/ittclub/dao-sinh-ton.html', '_blank')">Đảo sinh tồn</button>
-        <button class="btn" onclick="window.open('https://hqphuc.github.io/ittclub/crossmath.html', '_blank')">Tính nhẩm-CROSS MATH</button>
-        <button class="btn" onclick="window.open('https://hqphuc.github.io/ittclub/luyenchuot.html', '_blank')">Luyện tập chuột</button>
-        <button class="btn" onclick="window.open('https://hqphuc.github.io/ittclub/openworld.html', '_blank')">Xây dựng bản đồ thế giới mở</button>
-        <button class="btn" onclick="window.open('https://claude.ai/artifact/YFcgnoPWcUuwsqcVe6XHz4?fbclid=IwY2xjawVkvo1leHRuA2FlbQIxMABwZG9mAWJyaWQRMVFia3lKOGRGaDRFekZFeHhzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfBUXW3QxntqG1rUH3JhQmWY0Tl_7v6VyDSjs7CCM5WITxLWDih9FYVDuRT4E_aem_Uuy-e8GF7lOIc63nU505nA', '_blank')">ĐẠI CHIẾN MUỖI</button>
-    </main>
+    <!-- ================= 2. PHẦN THÂN CHIA 2 CỘT (Tự giãn chiều dài theo nội dung) ================= -->
+    <div class="flex flex-1 relative items-stretch">
 
-    <footer>
-        CÂU LẠC BỘ TIN HỌC TRẺ - ITT CLUB <br> 
-        Chủ nhiệm CLB: Hồ Quang Phúc
+        <!-- Lớp nền tối khi mở sidebar trên mobile -->
+        <div id="mobileBackdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-30 hidden lg:hidden transition-opacity"></div>
+
+        <!-- ========== CỘT TRÁI: SIDEBAR ĐIỀU HƯỚNG (CÓ THỂ THU GỌN, DÍNH NHẸ KHI CUỘN) ========== -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-[265px] shrink-0 bg-sidebar border-r border-slate-200/90 flex flex-col transform -translate-x-full lg:translate-x-0 shadow-xl lg:shadow-none">
+            <div class="flex flex-col h-full lg:sticky lg:top-0 lg:max-h-screen min-w-[265px]">
+                <!-- Thanh tiêu đề Sidebar: chứa nút thu gọn trên desktop & đóng trên mobile -->
+                <div id="sidebarHeader" class="flex items-center justify-between px-4 py-2.5 border-b border-black/10 bg-black/[0.03] shrink-0">
+                    <span id="sidebarHeading" class="font-semibold text-xs uppercase tracking-wider opacity-75">Danh mục bài học</span>
+
+                    <!-- Nút đóng sidebar trên mobile -->
+                    <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/80 transition cursor-pointer" title="Đóng danh mục">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+
+                    <!-- Nút thu gọn sidebar trên desktop -->
+                    <button id="desktopCollapseBtn" type="button" onclick="toggleDesktopSidebar()" class="hidden lg:flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-black/5 border border-transparent hover:border-black/10 text-xs font-medium opacity-80 hover:opacity-100 transition cursor-pointer" title="Thu gọn menu bên trái">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+                        </svg>
+                        <span>Thu gọn</span>
+                    </button>
+                </div>
+
+                <!-- Danh sách Accordion Đề mục & Bài học (Render bằng JS) -->
+                <nav id="sidebarNav" class="flex-1 overflow-y-auto px-3.5 py-4 space-y-5">
+                    <!-- Nội dung được render tự động từ dữ liệu -->
+                </nav>
+            </div>
+        </aside>
+
+        <!-- ========== CỘT PHẢI: TRANG CHỦ HOẶC KHUNG HIỂN THỊ NỘI DUNG LIÊN KẾT ========== -->
+        <main id="contentPane" class="flex-1 flex flex-col min-w-0 bg-white relative">
+
+            <!-- Thanh công cụ trên cùng của khung nội dung (dính gọn ở mép trên khi cuộn) -->
+            <div id="contentToolbar" class="sticky top-0 z-10 h-12 px-3 sm:px-5 border-b border-slate-200/80 bg-white/90 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
+                <!-- Nút mở lại menu (khi đang thu gọn trên desktop) + Đường dẫn hiện tại (Breadcrumb) -->
+                <div class="flex items-center gap-2 min-w-0">
+                    <button id="desktopExpandSidebarBtn" type="button" onclick="toggleDesktopSidebar()" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-banner bg-white hover:bg-sky-50 border border-slate-200 shadow-sm transition cursor-pointer shrink-0 mr-1" title="Mở lại menu bên trái">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+                        </svg>
+                        <span>Mở menu</span>
+                    </button>
+
+                    <!-- Nút quay về Trang chủ nhanh trên Breadcrumb -->
+                    <button id="breadcrumbHomeBtn" type="button" onclick="showHomePage(true)" class="inline-flex items-center gap-1.5 text-xs font-semibold text-banner hover:text-sky-900 transition cursor-pointer shrink-0" title="Quay lại Trang chủ">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                        </svg>
+                        <span>Trang chủ</span>
+                    </button>
+
+                    <!-- Đường dẫn Đề mục > Bài học (chỉ hiện khi đang xem bài học) -->
+                    <div id="breadcrumbLessonTrail" class="hidden items-center gap-2 min-w-0">
+                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                        <span id="breadcrumbTopic" class="text-xs font-medium text-slate-500 truncate">Đề mục 1</span>
+                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                        <span id="breadcrumbLesson" class="text-xs sm:text-sm font-semibold text-slate-800 truncate">Bài 1</span>
+                    </div>
+                </div>
+
+                <!-- Hiển thị URL & Cụm nút thao tác (hiện khi đang mở bài học trong iframe) -->
+                <div id="lessonToolbarActions" class="hidden items-center gap-1.5 sm:gap-2 shrink-0">
+                    <span id="currentUrlBadge" class="hidden md:inline-block max-w-[260px] lg:max-w-[340px] truncate px-2.5 py-1 rounded-md bg-white border border-slate-200 text-[11px] text-slate-500 select-text" title="">
+                        Nội dung tích hợp
+                    </span>
+
+                    <button type="button" onclick="reloadIframe()" class="p-2 rounded-lg text-slate-600 hover:text-banner hover:bg-white border border-transparent hover:border-slate-200 transition cursor-pointer" title="Tải lại nội dung">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                    </button>
+
+                    <button id="openExternalBtn" type="button" onclick="openExternalLink()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-banner hover:bg-white border border-slate-200/80 bg-white/70 transition cursor-pointer" title="Mở liên kết trong tab mới">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                        </svg>
+                        <span class="hidden sm:inline">Tab mới</span>
+                    </button>
+
+                    <button type="button" onclick="toggleFullscreen()" class="p-2 rounded-lg text-slate-600 hover:text-banner hover:bg-white border border-transparent hover:border-slate-200 transition cursor-pointer" title="Phóng to toàn màn hình">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh lưu ý nhỏ khi mở liên kết ngoài (đề phòng web nguồn chặn iframe) -->
+            <div id="iframeHintBar" class="hidden px-4 py-2 bg-sky-50/90 border-b border-sky-100 text-xs text-sky-900 items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <svg class="w-4 h-4 text-sky-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span class="truncate">Nếu trang nguồn chặn hiển thị nhúng trong khung, bạn có thể bấm <strong>Tab mới</strong> ở góc trên phải để xem đầy đủ.</span>
+                </div>
+                <button type="button" onclick="dismissHint()" class="p-1 rounded-md text-sky-700 hover:bg-sky-200/60 transition cursor-pointer shrink-0" title="Ẩn thông báo">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- ===== A. TRANG CHỦ / THÔNG BÁO (Mặc định khi vừa mở trang hoặc bấm vào Banner) ===== -->
+            <section id="homeView" class="flex-1 w-full px-5 py-7 sm:px-8 sm:py-10 select-text">
+                <div id="homeViewContent" class="max-w-4xl mx-auto space-y-6">
+                    <!-- Nội dung Trang chủ được render động từ cấu hình -->
+                </div>
+            </section>
+
+            <!-- ===== B. VÙNG HIỂN THỊ IFRAME (Tự động giãn chiều cao theo độ dài nội dung) ===== -->
+            <div id="contentFrameWrap" class="hidden flex-1 relative bg-white">
+                <!-- Hiệu ứng đang tải -->
+                <div id="iframeLoader" class="hidden absolute inset-0 z-10 min-h-[420px] bg-white/85 backdrop-blur-[1px] flex-col items-center justify-start pt-28 gap-3">
+                    <div class="w-9 h-9 border-[3px] border-slate-200 border-t-banner rounded-full animate-spin"></div>
+                    <p class="text-xs font-medium text-slate-500">Đang tải nội dung bài học...</p>
+                </div>
+
+                <!-- Khung nhúng nội dung tự giãn chiều cao -->
+                <iframe
+                    id="contentFrame"
+                    title="Khung hiển thị nội dung liên kết"
+                    class="w-full min-h-[640px] border-0 bg-white block"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen
+                ></iframe>
+            </div>
+        </main>
+    </div>
+
+    <!-- ================= 3. CHÂN TRANG (FOOTER) ================= -->
+    <footer id="siteFooter" class="w-full shrink-0 border-t border-slate-200 bg-slate-50/95 text-slate-600 select-text z-10">
+        <div class="max-w-7xl mx-auto px-5 sm:px-8 py-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="space-y-1">
+                    <h4 id="footerOrgName" class="text-sm font-bold text-slate-800">Cổng Học Tập &amp; Trình Chiếu Nội Dung</h4>
+                    <p id="footerDescription" class="text-xs text-slate-500 max-w-2xl leading-relaxed">
+                        Nền tảng chia sẻ bài giảng, bài tập tương tác và tài liệu học tập trực tuyến.
+                    </p>
+                    <p id="footerContact" class="hidden text-xs text-slate-500 pt-0.5"></p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="showHomePage(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-slate-600 hover:text-banner border border-slate-200 text-xs font-medium transition cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                        </svg>
+                        <span>Trang chủ</span>
+                    </button>
+                    <button type="button" onclick="scrollToTop()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-slate-600 hover:text-banner border border-slate-200 text-xs font-medium transition cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+                        </svg>
+                        <span>Lên đầu trang</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3.5 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px] text-slate-400">
+                <span id="footerCopyright">&copy; 2026 Cổng Học Tập Trực Tuyến.</span>
+                <span>Bấm vào ảnh banner phía trên bất cứ lúc nào để quay lại Trang chủ.</span>
+            </div>
+        </div>
     </footer>
 
+    <!-- ================= MODAL ĐĂNG NHẬP QUẢN TRỊ VIÊN ================= -->
+    <div id="loginModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-200">
+            <div class="px-6 py-5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-banner/10 text-banner flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm">Đăng nhập Quản trị</h3>
+                        <p class="text-[11px] text-slate-500">Khu vực dành riêng cho quản trị viên</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeLoginModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form onsubmit="handleAdminLogin(event)" class="p-6 space-y-4 select-text">
+                <div>
+                    <label for="loginUsername" class="block text-xs font-semibold text-slate-600 mb-1.5">Tên đăng nhập</label>
+                    <input id="loginUsername" type="text" autocomplete="username" required placeholder="Nhập tên đăng nhập" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-banner focus:ring-2 focus:ring-banner/20 outline-none transition">
+                </div>
+
+                <div>
+                    <label for="loginPassword" class="block text-xs font-semibold text-slate-600 mb-1.5">Mật khẩu</label>
+                    <div class="relative">
+                        <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu" class="w-full px-3.5 py-2.5 pr-10 text-sm rounded-xl border border-slate-300 focus:border-banner focus:ring-2 focus:ring-banner/20 outline-none transition">
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 transition cursor-pointer" title="Hiện/ẩn mật khẩu">
+                            <svg id="eyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Thông báo lỗi khi sai tài khoản/mật khẩu -->
+                <div id="loginError" class="hidden px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700">
+                    Tên đăng nhập hoặc mật khẩu không chính xác.
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeLoginModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">Hủy</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-banner hover:bg-sky-900 transition cursor-pointer shadow-sm active:scale-[0.98]">Đăng nhập</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL QUẢN TRỊ: LIÊN KẾT, BANNER, GIAO DIỆN & XUẤT BẢN GITHUB ================= -->
+    <div id="configModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/55 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+
+            <!-- Header Modal -->
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0 bg-slate-50/60">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-slate-800 text-base">
+                        Quản trị Nội dung, Giao diện &amp; Xuất bản GitHub
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Chỉnh sửa liên kết, trang chủ, ảnh banner, giao diện và lưu trực tuyến vào <code>config.json</code> trên GitHub.</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="logoutAdmin()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition cursor-pointer" title="Khóa lại chế độ quản trị">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                        </svg>
+                        <span>Đăng xuất</span>
+                    </button>
+                    <button type="button" onclick="closeConfigModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh chuyển đổi 5 Tab quản trị -->
+            <div class="px-4 sm:px-6 border-b border-slate-200 bg-white flex items-center gap-1 sm:gap-3 shrink-0 overflow-x-auto">
+                <button id="tabBtn-links" type="button" onclick="switchConfigTab('links')" class="py-3 px-2 text-xs sm:text-[13px] font-semibold border-b-2 border-banner text-banner transition whitespace-nowrap cursor-pointer">
+                    1. Đề mục &amp; Liên kết
+                </button>
+                <button id="tabBtn-home" type="button" onclick="switchConfigTab('home')" class="py-3 px-2 text-xs sm:text-[13px] font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition whitespace-nowrap cursor-pointer">
+                    2. Trang chủ &amp; Chân trang
+                </button>
+                <button id="tabBtn-banner" type="button" onclick="switchConfigTab('banner')" class="py-3 px-2 text-xs sm:text-[13px] font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition whitespace-nowrap cursor-pointer">
+                    3. Hình ảnh Banner
+                </button>
+                <button id="tabBtn-theme" type="button" onclick="switchConfigTab('theme')" class="py-3 px-2 text-xs sm:text-[13px] font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition whitespace-nowrap cursor-pointer">
+                    4. Giao diện
+                </button>
+                <button id="tabBtn-publish" type="button" onclick="switchConfigTab('publish')" class="py-3 px-2 text-xs sm:text-[13px] font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+                    <span>5. Lưu lên GitHub</span>
+                    <span id="publishTabDot" class="hidden w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                </button>
+            </div>
+
+            <!-- Nội dung chính của Modal (có thanh cuộn) -->
+            <div class="flex-1 overflow-y-auto p-5 sm:p-6 select-text">
+
+                <!-- ===== TAB 1: QUẢN LÝ ĐỀ MỤC & LIÊN KẾT ===== -->
+                <div id="tabPanel-links" class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-xs text-slate-500">
+                            Nhập tên nút và dán đường dẫn (Website, YouTube, Google Docs, Slides, Drive...).
+                        </p>
+                        <button type="button" onclick="addNewTopic()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-banner hover:bg-sky-900 text-white text-xs font-semibold transition cursor-pointer shadow-sm">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            <span>Thêm đề mục mới</span>
+                        </button>
+                    </div>
+
+                    <!-- Danh sách đề mục & bài học được render động -->
+                    <div id="configFormContainer" class="space-y-4"></div>
+                </div>
+
+                <!-- ===== TAB 2: QUẢN LÝ NỘI DUNG TRANG CHỦ & CHÂN TRANG ===== -->
+                <div id="tabPanel-home" class="hidden space-y-5">
+                    <!-- Phần A: Thông báo Trang chủ -->
+                    <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-3.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-xs sm:text-sm font-bold text-slate-800">Nội dung Thông báo Trang chủ</h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Hiển thị mặc định khi người xem vừa truy cập trang hoặc bấm vào hình ảnh Banner.</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label for="homeBadgeInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Nhãn nổi bật</label>
+                                <input id="homeBadgeInput" type="text" placeholder="VD: THÔNG BÁO CHUNG" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-banner outline-none">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="homeTitleInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Tiêu đề Trang chủ</label>
+                                <input id="homeTitleInput" type="text" placeholder="Chào mừng đến với trang học tập..." class="w-full px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 focus:border-banner outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="homeSubtitleInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Mô tả ngắn / Lời chào</label>
+                            <input id="homeSubtitleInput" type="text" placeholder="Chọn một bài học ở danh mục bên trái để bắt đầu..." class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-banner outline-none">
+                        </div>
+
+                        <div>
+                            <label for="homeContentInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Nội dung thông báo chi tiết (giữ nguyên xuống dòng)</label>
+                            <textarea id="homeContentInput" rows="5" placeholder="Nhập thông báo, hướng dẫn, lịch sinh hoạt hoặc lời nhắn gửi đến người xem..." class="w-full px-3 py-2 text-xs leading-relaxed rounded-lg border border-slate-300 focus:border-banner outline-none resize-y"></textarea>
+                        </div>
+
+                        <!-- Danh sách các thẻ tin tức / thông báo nổi bật -->
+                        <div class="pt-2 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold text-slate-700 uppercase tracking-wide">Các mục Thông báo / Tin tức nổi bật</span>
+                                <button type="button" onclick="addHomeAnnouncement()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition cursor-pointer">
+                                    <span>+ Thêm thông báo</span>
+                                </button>
+                            </div>
+                            <div id="homeAnnouncementsEditor" class="space-y-2.5"></div>
+                        </div>
+
+                        <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                            <input id="homeShowQuickLinks" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-banner focus:ring-banner">
+                            <span class="text-xs text-slate-700 font-medium">Hiển thị danh sách lối tắt bài học ở cuối Trang chủ</span>
+                        </label>
+                    </div>
+
+                    <!-- Phần B: Nội dung Chân trang (Footer) -->
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3.5">
+                        <div>
+                            <h4 class="text-xs sm:text-sm font-bold text-slate-800">Thông tin Chân trang (Footer)</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Hiển thị cố định ở phần cuối cùng của trang web.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="footerOrgInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Tên câu lạc bộ / Đơn vị</label>
+                                <input id="footerOrgInput" type="text" placeholder="VD: Câu Lạc Bộ Tin Học Trẻ - ITT Club" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-banner outline-none">
+                            </div>
+                            <div>
+                                <label for="footerCopyrightInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Dòng bản quyền (Copyright)</label>
+                                <input id="footerCopyrightInput" type="text" placeholder="© 2026 ITT Club." class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-banner outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="footerDescInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Mô tả ngắn chân trang</label>
+                            <input id="footerDescInput" type="text" placeholder="Nền tảng chia sẻ bài tập tương tác và tài liệu học tập..." class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-banner outline-none">
+                        </div>
+
+                        <div>
+                            <label for="footerContactInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Thông tin liên hệ (tùy chọn — Email, SĐT, Fanpage...)</label>
+                            <input id="footerContactInput" type="text" placeholder="VD: Liên hệ: clbtinhoctre@example.com | Phụ trách: ..." class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-banner outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== TAB 3: QUẢN LÝ HÌNH ẢNH BANNER ===== -->
+                <div id="tabPanel-banner" class="hidden space-y-4">
+                    <!-- Khung xem trước ảnh banner hiện tại -->
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h4 class="text-xs sm:text-sm font-bold text-slate-800">Xem trước hình ảnh Banner</h4>
+                            <button type="button" onclick="resetBanner()" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">
+                                Xóa ảnh (Về nền xanh mặc định)
+                            </button>
+                        </div>
+                        <div class="relative w-full min-h-[110px] rounded-xl overflow-hidden bg-banner flex items-center justify-center border border-slate-200 shadow-inner">
+                            <img id="modalBannerPreview" alt="Xem trước banner" class="hidden w-full h-auto block">
+                            <span id="modalBannerPlaceholder" class="text-white/90 text-xs font-medium px-4 py-8 text-center">
+                                Chưa có ảnh banner (Đang hiển thị nền xanh mặc định)
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-500">
+                            Ảnh banner sẽ hiển thị sáng rõ nguyên bản, tự động co giãn chiều dọc theo đúng tỷ lệ ảnh và cuộn lên xuống tự nhiên theo trang.
+                        </p>
+                    </div>
+
+                    <!-- 2 cách thay đổi ảnh banner -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-2.5">
+                            <h5 class="text-xs font-bold text-slate-800">Cách 1: Tải ảnh từ máy tính</h5>
+                            <p class="text-[11px] text-slate-500">Ảnh được tự động tối ưu dung lượng để lưu trực tiếp vào tệp <code>config.json</code>.</p>
+                            <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-banner hover:bg-sky-900 text-white text-xs font-semibold transition cursor-pointer shadow-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                                </svg>
+                                <span>Chọn tệp ảnh...</span>
+                                <input type="file" accept="image/*" onchange="handleBannerFileUpload(event)" class="hidden">
+                            </label>
+                        </div>
+
+                        <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-2.5">
+                            <h5 class="text-xs font-bold text-slate-800">Cách 2: Dán đường dẫn (URL) ảnh</h5>
+                            <p class="text-[11px] text-slate-500">Dán link ảnh trực tuyến (giúp tệp <code>config.json</code> cực nhẹ).</p>
+                            <div class="flex gap-2">
+                                <input id="bannerUrlInput" type="url" placeholder="https://example.com/banner.jpg" class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-banner outline-none">
+                                <button type="button" onclick="applyBannerUrl()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition cursor-pointer shrink-0">
+                                    Áp dụng
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== TAB 4: TÙY CHỈNH GIAO DIỆN ===== -->
+                <div id="tabPanel-theme" class="hidden space-y-5">
+                    <!-- 4.1. Phông chữ & Màu sắc tổng thể -->
+                    <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h4 class="text-xs sm:text-sm font-bold text-slate-800">Phông chữ &amp; Màu sắc tổng thể</h4>
+                            <button type="button" onclick="resetDefaultTheme()" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">
+                                Đặt lại giao diện mặc định
+                            </button>
+                        </div>
+
+                        <!-- Chọn phông chữ -->
+                        <div>
+                            <label for="themeFontSelect" class="block text-[11px] font-semibold text-slate-600 mb-1">Phông chữ hiển thị toàn trang</label>
+                            <select id="themeFontSelect" onchange="updateThemeFont(this.value)" class="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-300 bg-white focus:border-banner outline-none cursor-pointer">
+                                <option value="'Be Vietnam Pro', Inter, sans-serif">Be Vietnam Pro (Hiện đại, mặc định)</option>
+                                <option value="'Nunito', sans-serif">Nunito (Tròn trịa, thân thiện cho học sinh)</option>
+                                <option value="'Quicksand', sans-serif">Quicksand (Mềm mại, tươi trẻ)</option>
+                                <option value="'Inter', sans-serif">Inter (Sắc nét, chuyên nghiệp)</option>
+                                <option value="'Roboto', sans-serif">Roboto (Tiêu chuẩn, dễ đọc)</option>
+                                <option value="'Montserrat', sans-serif">Montserrat (Nổi bật, cá tính)</option>
+                                <option value="'Merriweather', serif">Merriweather (Có chân, phong cách học thuật)</option>
+                                <option value="'JetBrains Mono', monospace">JetBrains Mono (Phong cách lập trình)</option>
+                            </select>
+                        </div>
+
+                        <!-- 3 bộ chọn màu tổng thể -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                                <label class="block text-[11px] font-semibold text-slate-600">Màu nền trang</label>
+                                <div class="flex items-center gap-2">
+                                    <input id="themePageBgPicker" type="color" oninput="updateThemeColor('pageBg', this.value)" class="w-9 h-8 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5 shrink-0">
+                                    <input id="themePageBgText" type="text" onchange="updateThemeColor('pageBg', this.value)" class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-slate-300 bg-white focus:border-banner outline-none">
+                                </div>
+                            </div>
+
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                                <label class="block text-[11px] font-semibold text-slate-600">Màu nền menu trái</label>
+                                <div class="flex items-center gap-2">
+                                    <input id="themeSidebarBgPicker" type="color" oninput="updateThemeColor('sidebarBg', this.value)" class="w-9 h-8 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5 shrink-0">
+                                    <input id="themeSidebarBgText" type="text" onchange="updateThemeColor('sidebarBg', this.value)" class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-slate-300 bg-white focus:border-banner outline-none">
+                                </div>
+                            </div>
+
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                                <label class="block text-[11px] font-semibold text-slate-600">Màu chữ của menu</label>
+                                <div class="flex items-center gap-2">
+                                    <input id="themeSidebarTextPicker" type="color" oninput="updateThemeColor('sidebarText', this.value)" class="w-9 h-8 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5 shrink-0">
+                                    <input id="themeSidebarTextText" type="text" onchange="updateThemeColor('sidebarText', this.value)" class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-slate-300 bg-white focus:border-banner outline-none">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4.2. Tùy chỉnh Nút bấm bài học (Màu sắc / Ảnh nền & Kích thước cố định) -->
+                    <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-xs sm:text-sm font-bold text-slate-800">Nút bấm bài học (Màu sắc hoặc Hình ảnh nền)</h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Quy định kích thước cố định cho toàn bộ nút bấm để hình ảnh nền luôn cân đối.</p>
+                            </div>
+                            <!-- Nút chuyển đổi chế độ Màu sắc / Ảnh nền -->
+                            <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+                                <button id="btnModeColor" type="button" onclick="setBtnStyleMode('color')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-banner shadow-sm transition cursor-pointer">
+                                    Dùng màu sắc
+                                </button>
+                                <button id="btnModeImage" type="button" onclick="setBtnStyleMode('image')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition cursor-pointer">
+                                    Dùng ảnh nền
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Kích thước cố định & Màu chữ nút bấm -->
+                        <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200/80 space-y-2.5">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label for="themeBtnWidth" class="block text-[11px] font-semibold text-slate-700 mb-1">Chiều rộng cố định (px)</label>
+                                    <input id="themeBtnWidth" type="number" min="120" max="230" step="2" value="200" onchange="updateBtnDimensions()" class="w-full px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white focus:border-banner outline-none">
+                                </div>
+                                <div>
+                                    <label for="themeBtnHeight" class="block text-[11px] font-semibold text-slate-700 mb-1">Chiều cao cố định (px)</label>
+                                    <input id="themeBtnHeight" type="number" min="30" max="90" step="2" value="40" onchange="updateBtnDimensions()" class="w-full px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white focus:border-banner outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Màu chữ trên nút</label>
+                                    <div class="flex items-center gap-2">
+                                        <input id="themeBtnTextPicker" type="color" oninput="updateThemeColor('btnText', this.value)" class="w-9 h-8 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5 shrink-0">
+                                        <input id="themeBtnTextText" type="text" onchange="updateThemeColor('btnText', this.value)" class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-slate-300 bg-white focus:border-banner outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                            <p id="btnDimensionSpec" class="text-[11px] text-sky-900 leading-relaxed">
+                                <strong>Quy định kích thước ảnh nền nút bấm:</strong> Kích thước nút cố định <strong>200 × 40 px</strong> &rarr; Khuyến nghị thiết kế ảnh chuẩn <strong>400 × 80 px</strong> (tỷ lệ 5 : 1, định dạng PNG/JPG) để hiển thị sắc nét, không bị méo hình.
+                            </p>
+                        </div>
+
+                        <!-- Chế độ 1: Chọn màu nút bấm -->
+                        <div id="btnColorControls" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                                <label class="block text-[11px] font-semibold text-slate-600">Màu nền nút bấm</label>
+                                <div class="flex items-center gap-2">
+                                    <input id="themeBtnBgPicker" type="color" oninput="updateThemeColor('btnBg', this.value)" class="w-9 h-8 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5 shrink-0">
+                                    <input id="themeBtnBgText" type="text" onchange="updateThemeColor('btnBg', this.value)" class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-slate-300 bg-white focus:border-banner outline-none">
+                                </div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                                <label class="block text-[11px] font-semibold text-slate-600">Màu nút đang được chọn</label>
+                                <div class="flex items-center gap-2">
+                                    <input id="themeBtnActiveBgPicker" type="color" oninput="updateThemeColor('btnActiveBg', this.value)" class="w-9 h-8 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5 shrink-0">
+                                    <input id="themeBtnActiveBgText" type="text" onchange="updateThemeColor('btnActiveBg', this.value)" class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-slate-300 bg-white focus:border-banner outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chế độ 2: Dùng ảnh nền cho nút bấm -->
+                        <div id="btnImageControls" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-banner hover:bg-sky-900 text-white text-xs font-semibold transition cursor-pointer shadow-sm">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                                        </svg>
+                                        <span>Tải ảnh nền nút (PNG/JPG)</span>
+                                        <input type="file" accept="image/*" onchange="handleBtnBgFileUpload(event)" class="hidden">
+                                    </label>
+                                    <button type="button" onclick="clearBtnBgImage()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition cursor-pointer">
+                                        Xóa ảnh nền
+                                    </button>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <label for="themeBtnImgFit" class="text-[11px] font-semibold text-slate-600">Kiểu khớp ảnh:</label>
+                                    <select id="themeBtnImgFit" onchange="updateBtnImgFit(this.value)" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:border-banner outline-none cursor-pointer">
+                                        <option value="100% 100%">Vừa khít khung nút (100%)</option>
+                                        <option value="cover">Phủ kín giữ tỷ lệ (Cover)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input id="btnBgUrlInput" type="url" placeholder="Hoặc dán link ảnh nền nút bấm (https://...)" class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:border-banner outline-none">
+                                <button type="button" onclick="applyBtnBgUrl()" class="px-3.5 py-2 rounded-xl bg-banner hover:bg-sky-900 text-white text-xs font-semibold transition cursor-pointer shrink-0">
+                                    Áp dụng URL
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Xem trước nút bấm trực tiếp theo kích thước cố định -->
+                        <div class="p-4 rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-3" id="themePreviewStage">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider opacity-70" id="themePreviewLabel">Xem trước nút bấm trên nền menu trái</span>
+                            <div class="flex flex-wrap items-center justify-center gap-4">
+                                <div class="flex flex-col items-center gap-1.5">
+                                    <button id="previewNormalBtn" type="button" class="lesson-custom-btn rounded-md font-medium flex items-center justify-center shadow-sm cursor-default">
+                                        Bài 1
+                                    </button>
+                                    <span class="text-[10px] opacity-70">Trạng thái thường</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-1.5">
+                                    <button id="previewActiveBtn" type="button" class="lesson-custom-btn rounded-md font-semibold flex items-center justify-center gap-1.5 shadow-md ring-2 ring-sky-500/70 ring-offset-2 cursor-default">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>
+                                        <span>Bài 2 (Đang chọn)</span>
+                                    </button>
+                                    <span class="text-[10px] opacity-70">Đang chọn</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== TAB 5: XUẤT BẢN TRỰC TUYẾN LÊN GITHUB ===== -->
+                <div id="tabPanel-publish" class="hidden space-y-5">
+                    <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 leading-relaxed">
+                        <strong>Để cộng đồng mạng thấy mọi thay đổi:</strong> Website sẽ tự động đọc tệp <code>config.json</code> nằm cùng thư mục với <code>index.html</code> trên GitHub. Bạn có thể chọn 1 trong 2 cách cập nhật bên dưới.
+                    </div>
+
+                    <!-- Cách 1: Xuất bản trực tiếp 1 chạm qua GitHub API -->
+                    <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-3.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="text-xs sm:text-sm font-bold text-slate-800">Cách 1: Xuất bản trực tiếp lên GitHub (Khuyên dùng)</h4>
+                            <button type="button" onclick="clearGitHubCredentials()" class="text-[11px] font-medium text-slate-400 hover:text-rose-600 transition cursor-pointer">
+                                Xóa thông tin đã lưu
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label for="ghOwner" class="block text-[11px] font-semibold text-slate-600 mb-1">Tài khoản GitHub (Owner)</label>
+                                <input id="ghOwner" type="text" placeholder="vd: ten-tai-khoan" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-banner outline-none">
+                            </div>
+                            <div>
+                                <label for="ghRepo" class="block text-[11px] font-semibold text-slate-600 mb-1">Tên Repository</label>
+                                <input id="ghRepo" type="text" placeholder="vd: hoc-tap-uxui" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-banner outline-none">
+                            </div>
+                            <div>
+                                <label for="ghBranch" class="block text-[11px] font-semibold text-slate-600 mb-1">Nhánh (Branch)</label>
+                                <input id="ghBranch" type="text" value="main" placeholder="main" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-banner outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="ghToken" class="block text-[11px] font-semibold text-slate-600 mb-1">GitHub Personal Access Token (Quyền <code>Contents: Read &amp; Write</code>)</label>
+                            <input id="ghToken" type="password" placeholder="github_pat_... hoặc ghp_..." class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-banner outline-none">
+                            <p class="text-[11px] text-slate-400 mt-1">Token chỉ được lưu riêng trên trình duyệt máy bạn, không gửi ra bên ngoài ngoài API chính thức của GitHub.</p>
+                        </div>
+
+                        <div id="ghPublishStatus" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+
+                        <button id="publishGitHubBtn" type="button" onclick="publishToGitHub()" class="w-full py-2.5 px-4 rounded-xl bg-lesson hover:bg-lessonHover text-white text-xs sm:text-sm font-semibold transition cursor-pointer shadow-sm flex items-center justify-center gap-2 active:scale-[0.99]">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                            <span>Lưu &amp; Xuất bản lên GitHub ngay</span>
+                        </button>
+                    </div>
+
+                    <!-- Cách 2: Tải thủ công config.json -->
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+                        <div>
+                            <h4 class="text-xs sm:text-sm font-bold text-slate-800">Cách 2: Xuất tệp <code>config.json</code> thủ công (Không cần Token)</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Tải tệp <code>config.json</code> về máy, sau đó tải lên (Upload files) vào đúng kho lưu trữ GitHub chứa tệp <code>index.html</code>.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="downloadConfigJson()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition cursor-pointer">
+                                <svg class="w-4 h-4 text-banner" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                </svg>
+                                <span>Tải file config.json</span>
+                            </button>
+                            <button type="button" onclick="copyConfigJson()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition cursor-pointer">
+                                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                                <span>Sao chép nội dung JSON</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="px-6 py-3.5 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <button id="resetConfirmBtn" type="button" onclick="resetDefaultLinks()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                    Khôi phục mặc định
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeConfigModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition cursor-pointer">
+                        Đóng
+                    </button>
+                    <button type="button" onclick="saveDraftChanges(false)" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-banner hover:bg-sky-900 transition cursor-pointer shadow-sm">
+                        Lưu xem trước
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOAST THÔNG BÁO NHẸ ================= -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-medium shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2">
+        Thông báo
+    </div>
+
+    <!-- ================= JAVASCRIPT LOGIC ================= -->
+    <script>
+        // --- 1. DỮ LIỆU MẶC ĐỊNH (Đúng bố cục ảnh mẫu: Đề mục 1 & 2, mỗi mục 5 bài) ---
+        const DEFAULT_TOPICS = [
+            {
+                id: 'topic-1',
+                title: 'Đề mục 1',
+                isOpen: true,
+                lessons: [
+                    { id: 't1-l1', title: 'Bài 1', url: 'internal:t1-l1', subtitle: 'Tổng quan về Thiết kế UX/UI hiện đại' },
+                    { id: 't1-l2', title: 'Bài 2', url: 'https://vi.wikipedia.org/wiki/Thi%E1%BA%BFt_k%E1%BA%BF_giao_di%E1%BB%87n_ng%C6%B0%E1%BB%9Di_d%C3%B9ng', subtitle: 'Thiết kế giao diện người dùng (UI)' },
+                    { id: 't1-l3', title: 'Bài 3', url: 'https://vi.wikipedia.org/wiki/Tr%E1%BA%A3i_nghi%E1%BB%87m_ng%C6%B0%E1%BB%9Di_d%C3%B9ng', subtitle: 'Trải nghiệm người dùng (UX)' },
+                    { id: 't1-l4', title: 'Bài 4', url: 'internal:t1-l4', subtitle: 'Hệ thống lưới (Grid) và Bố cục Responsive' },
+                    { id: 't1-l5', title: 'Bài 5', url: 'internal:t1-l5', subtitle: 'Màu sắc, Typography & Tương phản' }
+                ]
+            },
+            {
+                id: 'topic-2',
+                title: 'Đề mục 2',
+                isOpen: true,
+                lessons: [
+                    { id: 't2-l1', title: 'Bài 1', url: 'https://vi.wikipedia.org/wiki/HTML5', subtitle: 'Cấu trúc tài liệu với HTML5' },
+                    { id: 't2-l2', title: 'Bài 2', url: 'https://vi.wikipedia.org/wiki/CSS', subtitle: 'Tạo kiểu và bố cục với CSS3' },
+                    { id: 't2-l3', title: 'Bài 3', url: 'https://vi.wikipedia.org/wiki/JavaScript', subtitle: 'Tương tác động với JavaScript' },
+                    { id: 't2-l4', title: 'Bài 4', url: 'internal:t2-l4', subtitle: 'Thực hành nhúng đa phương tiện (Iframe)' },
+                    { id: 't2-l5', title: 'Bài 5', url: 'internal:t2-l5', subtitle: 'Hướng dẫn xuất bản trang web lên GitHub Pages' }
+                ]
+            }
+        ];
+
+        // Thông tin đăng nhập quản trị
+        const ADMIN_USER = 'admin';
+        const ADMIN_PASS = 'hqphuc';
+
+        // Giao diện mặc định
+        const DEFAULT_THEME = {
+            fontFamily: "'Be Vietnam Pro', Inter, sans-serif",
+            pageBg: '#ffffff',
+            sidebarBg: '#f1f3f5',
+            sidebarText: '#0f172a',
+            btnMode: 'color', // 'color' | 'image'
+            btnBg: '#00a651',
+            btnActiveBg: '#007337',
+            btnText: '#ffffff',
+            btnWidth: 200,
+            btnHeight: 40,
+            btnBgImage: '',
+            btnImgFit: '100% 100%' // '100% 100%' | 'cover'
+        };
+
+        // Nội dung Trang chủ mặc định (hiển thị khi vừa mở trang hoặc bấm vào Banner)
+        const DEFAULT_HOME = {
+            badge: 'THÔNG BÁO TRANG CHỦ',
+            title: 'Chào mừng đến với Cổng Học Tập & Thực Hành',
+            subtitle: 'Chọn một bài học hoặc bài tập ở danh mục bên trái để bắt đầu khám phá ngay.',
+            content: 'Chào mừng bạn đã ghé thăm trang học tập trực tuyến!\n\n• Toàn bộ bài tập, trò chơi và tài liệu được phân chia theo từng đề mục ở menu bên trái.\n• Khi xem nội dung bài học, bạn có thể cuộn trang thoải mái — phần banner phía trên sẽ tự động trượt lên để mở rộng tối đa không gian quan sát.\n• Bấm vào hình ảnh Banner phía trên bất cứ lúc nào để quay lại Trang chủ này.',
+            announcements: [
+                {
+                    date: 'Thông báo mới',
+                    title: 'Sẵn sàng trải nghiệm các bài học tương tác',
+                    detail: 'Hãy chọn từng bài ở cột menu bên trái hoặc bấm vào danh sách lối tắt bên dưới để mở nội dung.'
+                }
+            ],
+            showQuickLinks: true
+        };
+
+        // Nội dung Chân trang (Footer) mặc định
+        const DEFAULT_FOOTER = {
+            orgName: 'Cổng Học Tập & Trình Chiếu Nội Dung',
+            description: 'Nền tảng chia sẻ bài giảng, bài tập tương tác và tài liệu học tập trực tuyến.',
+            contact: '',
+            copyright: '© 2026 Cổng Học Tập Trực Tuyến.'
+        };
+
+        // Trạng thái ứng dụng
+        let topics = [];
+        let bannerSrc = '';
+        let theme = { ...DEFAULT_THEME };
+        let homePage = JSON.parse(JSON.stringify(DEFAULT_HOME));
+        let footerData = { ...DEFAULT_FOOTER };
+        let activeLessonId = null;
+        let isHomeView = true;
+        let currentRawUrl = '';
+        let hintDismissed = false;
+        let hasUnsavedChanges = false;
+        let resetConfirmPending = false;
+        let currentModalTab = 'links';
+        let loaderTimeout = null;
+        let isDesktopSidebarCollapsed = false;
+        let isAdminAuthenticated = false;
+
+        // Trình theo dõi tự động co giãn chiều cao iframe
+        let iframeResizeObserver = null;
+        let iframeMutationObserver = null;
+        let iframeHeightTimers = [];
+        let iframeMeasureRaf = null;
+
+        // --- 2. KHỞI TẠO ỨNG DỤNG ---
+        async function initApp() {
+            // Khôi phục trạng thái đăng nhập quản trị trong phiên hiện tại (nếu có)
+            try {
+                isAdminAuthenticated = sessionStorage.getItem('uxui_admin_auth') === '1';
+            } catch (e) {
+                isAdminAuthenticated = false;
+            }
+            updateAdminLockUI();
+
+            // Gắn sự kiện an toàn sau khi DOM và script đã tải xong
+            const bannerImg = document.getElementById('bannerImage');
+            if (bannerImg) {
+                bannerImg.addEventListener('error', () => {
+                    if (bannerImg.getAttribute('src')) {
+                        handleBannerError();
+                    }
+                });
+            }
+
+            const contentFrame = document.getElementById('contentFrame');
+            if (contentFrame) {
+                contentFrame.addEventListener('load', () => {
+                    hideLoader();
+                    if (!isHomeView) {
+                        attachIframeAutoResize();
+                    }
+                });
+            }
+
+            // Hỗ trợ nhận thông điệp thay đổi chiều cao từ trang con (nếu trang con gửi postMessage)
+            window.addEventListener('message', (event) => {
+                if (isHomeView) return;
+                const data = event.data;
+                if (data && typeof data === 'object' && (data.type === 'resize' || data.type === 'setHeight') && Number(data.height) > 200) {
+                    const iframe = document.getElementById('contentFrame');
+                    if (iframe) {
+                        iframe.style.height = Math.min(30000, Math.max(580, Math.ceil(Number(data.height)))) + 'px';
+                    }
+                }
+            });
+
+            // Cập nhật lại chiều cao iframe khi thay đổi kích thước cửa sổ trình duyệt
+            let winResizeTimer = null;
+            window.addEventListener('resize', () => {
+                if (isHomeView) return;
+                clearTimeout(winResizeTimer);
+                winResizeTimer = setTimeout(measureAndApplyIframeHeight, 150);
+            });
+
+            // Tự động nhận diện Owner & Repo khi chạy trên GitHub Pages
+            prefillGitHubInfoFromUrl();
+
+            // Bước 1: Ưu tiên tải cấu hình công khai từ tệp config.json trên mạng
+            let loadedFromServer = false;
+            try {
+                if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+                    const res = await fetch(`./config.json?v=${Date.now()}`, { cache: 'no-store' });
+                    if (res.ok) {
+                        const remoteData = await res.json();
+                        if (Array.isArray(remoteData.topics) && remoteData.topics.length > 0) {
+                            topics = remoteData.topics;
+                            bannerSrc = remoteData.banner || '';
+                            theme = { ...DEFAULT_THEME, ...(remoteData.theme || {}) };
+                            homePage = mergeHomeConfig(remoteData.homePage);
+                            footerData = { ...DEFAULT_FOOTER, ...(remoteData.footer || {}) };
+                            loadedFromServer = true;
+                        }
+                    }
+                }
+            } catch (e) {
+                // Bỏ qua nếu chưa có config.json hoặc đang ở chế độ xem thử cục bộ
+            }
+
+            // Bước 2: Dùng bản nháp cục bộ (nếu máy quản trị đang sửa) hoặc dữ liệu mặc định
+            if (!loadedFromServer) {
+                try {
+                    const savedTopics = localStorage.getItem('uxui_portal_topics');
+                    const savedTheme = localStorage.getItem('uxui_portal_theme');
+                    const savedHome = localStorage.getItem('uxui_portal_home');
+                    const savedFooter = localStorage.getItem('uxui_portal_footer');
+                    topics = savedTopics ? JSON.parse(savedTopics) : JSON.parse(JSON.stringify(DEFAULT_TOPICS));
+                    bannerSrc = localStorage.getItem('uxui_portal_banner') || '';
+                    theme = savedTheme ? { ...DEFAULT_THEME, ...JSON.parse(savedTheme) } : { ...DEFAULT_THEME };
+                    homePage = savedHome ? mergeHomeConfig(JSON.parse(savedHome)) : mergeHomeConfig(null);
+                    footerData = savedFooter ? { ...DEFAULT_FOOTER, ...JSON.parse(savedFooter) } : { ...DEFAULT_FOOTER };
+                    if (localStorage.getItem('uxui_portal_unsaved') === '1') {
+                        setUnsavedState(true);
+                    }
+                } catch (e) {
+                    topics = JSON.parse(JSON.stringify(DEFAULT_TOPICS));
+                    bannerSrc = '';
+                    theme = { ...DEFAULT_THEME };
+                    homePage = mergeHomeConfig(null);
+                    footerData = { ...DEFAULT_FOOTER };
+                }
+            } else {
+                try {
+                    if (localStorage.getItem('uxui_portal_unsaved') === '1') {
+                        const draftTopics = localStorage.getItem('uxui_portal_topics');
+                        const draftTheme = localStorage.getItem('uxui_portal_theme');
+                        const draftHome = localStorage.getItem('uxui_portal_home');
+                        const draftFooter = localStorage.getItem('uxui_portal_footer');
+                        if (draftTopics) topics = JSON.parse(draftTopics);
+                        if (draftTheme) theme = { ...DEFAULT_THEME, ...JSON.parse(draftTheme) };
+                        if (draftHome) homePage = mergeHomeConfig(JSON.parse(draftHome));
+                        if (draftFooter) footerData = { ...DEFAULT_FOOTER, ...JSON.parse(draftFooter) };
+                        bannerSrc = localStorage.getItem('uxui_portal_banner') || '';
+                        setUnsavedState(true);
+                    }
+                } catch (e) {}
+            }
+
+            if (bannerSrc) {
+                setBannerImage(bannerSrc, false);
+            }
+
+            // Áp dụng giao diện, render chân trang, menu trái và hiển thị Trang chủ mặc định
+            applyTheme(false);
+            renderFooter();
+            showHomePage(false);
+        }
+
+        function mergeHomeConfig(raw) {
+            const base = JSON.parse(JSON.stringify(DEFAULT_HOME));
+            if (!raw || typeof raw !== 'object') return base;
+            return {
+                badge: typeof raw.badge === 'string' ? raw.badge : base.badge,
+                title: typeof raw.title === 'string' ? raw.title : base.title,
+                subtitle: typeof raw.subtitle === 'string' ? raw.subtitle : base.subtitle,
+                content: typeof raw.content === 'string' ? raw.content : base.content,
+                announcements: Array.isArray(raw.announcements) ? raw.announcements : base.announcements,
+                showQuickLinks: typeof raw.showQuickLinks === 'boolean' ? raw.showQuickLinks : base.showQuickLinks
+            };
+        }
+
+        // --- 2B. HIỂN THỊ TRANG CHỦ, CHÂN TRANG & SỰ KIỆN BẤM BANNER ---
+        function handleBannerClick(event) {
+            // Bỏ qua nếu người dùng bấm vào các nút nằm đè trên banner (ổ khóa, menu di động)
+            if (event && event.target && event.target.closest('button')) return;
+            showHomePage(true);
+        }
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showHomePage(shouldScrollTop = true) {
+            isHomeView = true;
+            activeLessonId = null;
+            currentRawUrl = '';
+            cleanupIframeObservers();
+
+            const homeView = document.getElementById('homeView');
+            const frameWrap = document.getElementById('contentFrameWrap');
+            const trail = document.getElementById('breadcrumbLessonTrail');
+            const actions = document.getElementById('lessonToolbarActions');
+            const hintBar = document.getElementById('iframeHintBar');
+
+            if (homeView) homeView.classList.remove('hidden');
+            if (frameWrap) frameWrap.classList.add('hidden');
+            if (trail) {
+                trail.classList.add('hidden');
+                trail.classList.remove('flex');
+            }
+            if (actions) {
+                actions.classList.add('hidden');
+                actions.classList.remove('flex');
+            }
+            if (hintBar) {
+                hintBar.classList.add('hidden');
+                hintBar.classList.remove('flex');
+            }
+
+            renderHomeView();
+            renderSidebar();
+            closeMobileSidebar();
+
+            if (shouldScrollTop) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function renderHomeView() {
+            const container = document.getElementById('homeViewContent');
+            if (!container) return;
+
+            const badgeHtml = homePage.badge
+                ? `<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100/90 text-banner text-xs font-bold tracking-wide">
+                        <span class="w-2 h-2 rounded-full bg-banner"></span>
+                        <span>${escapeHtml(homePage.badge)}</span>
+                   </div>`
+                : '';
+
+            const announcements = Array.isArray(homePage.announcements)
+                ? homePage.announcements.filter(a => (a.title || '').trim() || (a.detail || '').trim())
+                : [];
+
+            const announcementsHtml = announcements.length > 0
+                ? `<div class="space-y-3">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-banner" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
+                            </svg>
+                            <span>Thông báo &amp; Tin tức nổi bật</span>
+                        </h3>
+                        <div class="grid grid-cols-1 gap-3">
+                            ${announcements.map(item => `
+                                <div class="p-4 rounded-xl bg-white/95 border border-slate-200/90 shadow-sm hover:border-sky-300 transition">
+                                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                                        ${item.date ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-semibold">${escapeHtml(item.date)}</span>` : ''}
+                                        <h4 class="text-sm font-bold text-slate-800">${escapeHtml(item.title || 'Thông báo')}</h4>
+                                    </div>
+                                    ${item.detail ? `<p class="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(item.detail)}</p>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                   </div>`
+                : '';
+
+            const quickLinksHtml = homePage.showQuickLinks && topics.length > 0
+                ? `<div class="space-y-3 pt-2">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-lesson" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                            </svg>
+                            <span>Truy cập nhanh các đề mục</span>
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${topics.map(t => `
+                                <div class="p-4 rounded-xl bg-white/95 border border-slate-200/90 shadow-sm space-y-2.5">
+                                    <h4 class="text-sm font-bold text-banner flex items-center gap-1.5">
+                                        <span class="w-1.5 h-4 rounded-full bg-banner shrink-0"></span>
+                                        <span class="truncate">${escapeHtml(t.title)}</span>
+                                    </h4>
+                                    <div class="flex flex-wrap gap-2">
+                                        ${t.lessons.map(l => `
+                                            <button type="button" onclick="selectLesson('${escapeJsAttr(t.id)}', '${escapeJsAttr(l.id)}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-lesson hover:text-white text-slate-700 border border-slate-200/80 hover:border-lesson transition cursor-pointer">
+                                                ${escapeHtml(l.title)}
+                                            </button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                   </div>`
+                : '';
+
+            container.innerHTML = `
+                <div class="p-6 sm:p-8 rounded-2xl bg-white/95 border border-slate-200/90 shadow-sm space-y-4">
+                    ${badgeHtml}
+                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
+                        ${escapeHtml(homePage.title || DEFAULT_HOME.title)}
+                    </h2>
+                    ${homePage.subtitle ? `<p class="text-sm sm:text-base text-slate-500 leading-relaxed">${escapeHtml(homePage.subtitle)}</p>` : ''}
+                    ${homePage.content ? `<div class="pt-3 border-t border-slate-100 text-sm sm:text-[15px] text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(homePage.content)}</div>` : ''}
+                </div>
+                ${announcementsHtml}
+                ${quickLinksHtml}
+            `;
+        }
+
+        function renderFooter() {
+            const orgEl = document.getElementById('footerOrgName');
+            const descEl = document.getElementById('footerDescription');
+            const contactEl = document.getElementById('footerContact');
+            const copyEl = document.getElementById('footerCopyright');
+
+            if (orgEl) orgEl.textContent = footerData.orgName || DEFAULT_FOOTER.orgName;
+            if (descEl) {
+                descEl.textContent = footerData.description || '';
+                descEl.classList.toggle('hidden', !(footerData.description || '').trim());
+            }
+            if (contactEl) {
+                const contactText = (footerData.contact || '').trim();
+                contactEl.textContent = contactText;
+                contactEl.classList.toggle('hidden', !contactText);
+            }
+            if (copyEl) copyEl.textContent = footerData.copyright || DEFAULT_FOOTER.copyright;
+        }
+
+        // --- 3. RENDER SIDEBAR ACCORDION (Hỗ trợ tùy biến màu sắc, phông chữ & ảnh nền nút cố định) ---
+        function renderSidebar() {
+            const nav = document.getElementById('sidebarNav');
+            if (!nav) return;
+            nav.innerHTML = '';
+
+            const btnW = Math.min(230, Math.max(120, Number(theme.btnWidth) || 200));
+            const btnH = Math.min(90, Math.max(30, Number(theme.btnHeight) || 40));
+            const useImageBg = theme.btnMode === 'image' && Boolean(theme.btnBgImage);
+
+            topics.forEach((topic) => {
+                const section = document.createElement('div');
+                section.className = topic.isOpen ? 'accordion-open' : '';
+
+                // Nút tiêu đề đề mục với tam giác ▶ (dùng màu chữ menu từ theme)
+                const headerBtn = document.createElement('button');
+                headerBtn.type = 'button';
+                headerBtn.className = 'w-full flex items-center gap-2 py-1.5 text-left text-[17px] font-medium hover:opacity-80 transition cursor-pointer group';
+                headerBtn.style.color = theme.sidebarText || DEFAULT_THEME.sidebarText;
+                headerBtn.onclick = () => toggleTopic(topic.id);
+                headerBtn.innerHTML = `
+                    <svg class="accordion-arrow w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    <span class="truncate">${escapeHtml(topic.title)}</span>
+                `;
+
+                // Danh sách nút bài học kích thước cố định
+                const contentWrap = document.createElement('div');
+                contentWrap.className = 'accordion-content';
+
+                const inner = document.createElement('div');
+                inner.className = 'accordion-inner';
+
+                const list = document.createElement('div');
+                list.className = 'pt-2.5 pb-1 flex flex-col items-center space-y-2';
+
+                topic.lessons.forEach((lesson) => {
+                    const isActive = lesson.id === activeLessonId;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.onclick = () => selectLesson(topic.id, lesson.id);
+                    btn.className = `lesson-custom-btn px-3 rounded-md text-center text-sm cursor-pointer flex items-center justify-center gap-1.5 shrink-0 max-w-full ${
+                        isActive
+                            ? 'shadow-md ring-2 ring-sky-500/70 ring-offset-2 font-semibold scale-[1.01]'
+                            : 'font-medium shadow-sm'
+                    }`;
+
+                    // Áp dụng kích thước cố định, màu chữ và màu nền / hình ảnh nền
+                    btn.style.width = `${btnW}px`;
+                    btn.style.height = `${btnH}px`;
+                    btn.style.color = theme.btnText || DEFAULT_THEME.btnText;
+                    btn.style.fontFamily = theme.fontFamily || DEFAULT_THEME.fontFamily;
+                    btn.style.setProperty('--tw-ring-offset-color', theme.sidebarBg || DEFAULT_THEME.sidebarBg);
+
+                    if (useImageBg) {
+                        btn.style.backgroundColor = 'transparent';
+                        btn.style.backgroundImage = `url("${theme.btnBgImage.replace(/"/g, '\\"')}")`;
+                        btn.style.backgroundSize = theme.btnImgFit || '100% 100%';
+                        btn.style.backgroundPosition = 'center';
+                        btn.style.backgroundRepeat = 'no-repeat';
+                        btn.style.textShadow = '0 1px 2px rgba(0,0,0,0.45)';
+                    } else {
+                        btn.style.backgroundImage = 'none';
+                        btn.style.textShadow = 'none';
+                        btn.style.backgroundColor = isActive
+                            ? (theme.btnActiveBg || DEFAULT_THEME.btnActiveBg)
+                            : (theme.btnBg || DEFAULT_THEME.btnBg);
+                    }
+
+                    btn.innerHTML = `
+                        ${isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>' : ''}
+                        <span class="truncate">${escapeHtml(lesson.title)}</span>
+                    `;
+                    list.appendChild(btn);
+                });
+
+                inner.appendChild(list);
+                contentWrap.appendChild(inner);
+
+                section.appendChild(headerBtn);
+                section.appendChild(contentWrap);
+                nav.appendChild(section);
+            });
+        }
+
+        function toggleTopic(topicId) {
+            const topic = topics.find(t => t.id === topicId);
+            if (!topic) return;
+            topic.isOpen = !topic.isOpen;
+            renderSidebar();
+        }
+
+        // --- 4. CHỌN BÀI HỌC & HIỂN THỊ TRONG KHUNG BÊN PHẢI ---
+        function selectLesson(topicId, lessonId) {
+            const topic = topics.find(t => t.id === topicId);
+            if (!topic) return;
+            const lesson = topic.lessons.find(l => l.id === lessonId);
+            if (!lesson) return;
+
+            isHomeView = false;
+            activeLessonId = lessonId;
+            currentRawUrl = (lesson.url || '').trim();
+            cleanupIframeObservers();
+
+            // Ẩn Trang chủ, hiện khung Iframe và thanh công cụ bài học
+            const homeView = document.getElementById('homeView');
+            const frameWrap = document.getElementById('contentFrameWrap');
+            const trail = document.getElementById('breadcrumbLessonTrail');
+            const actions = document.getElementById('lessonToolbarActions');
+
+            if (homeView) homeView.classList.add('hidden');
+            if (frameWrap) frameWrap.classList.remove('hidden');
+            if (trail) {
+                trail.classList.remove('hidden');
+                trail.classList.add('flex');
+            }
+            if (actions) {
+                actions.classList.remove('hidden');
+                actions.classList.add('flex');
+            }
+
+            // Cập nhật Breadcrumb & URL badge
+            document.getElementById('breadcrumbTopic').textContent = topic.title;
+            document.getElementById('breadcrumbLesson').textContent = lesson.title;
+
+            const urlBadge = document.getElementById('currentUrlBadge');
+            const openExtBtn = document.getElementById('openExternalBtn');
+            const hintBar = document.getElementById('iframeHintBar');
+            const iframe = document.getElementById('contentFrame');
+
+            renderSidebar();
+            closeMobileSidebar();
+
+            // Đặt chiều cao khởi tạo rộng rãi trước khi đo kích thước thực của nội dung
+            iframe.style.height = Math.max(660, window.innerHeight - 96) + 'px';
+
+            // Nếu chưa gán liên kết hoặc là trang mẫu nội bộ (internal:)
+            if (!currentRawUrl || currentRawUrl.startsWith('internal:')) {
+                urlBadge.textContent = currentRawUrl ? 'Bài học mẫu tích hợp' : 'Chưa gán liên kết';
+                urlBadge.title = urlBadge.textContent;
+                openExtBtn.classList.add('opacity-50', 'pointer-events-none');
+                hintBar.classList.add('hidden');
+                hintBar.classList.remove('flex');
+
+                showLoader();
+                iframe.removeAttribute('src');
+                iframe.srcdoc = getInternalLessonHtml(topic, lesson);
+                setTimeout(() => {
+                    hideLoader();
+                    attachIframeAutoResize();
+                }, 180);
+                return;
+            }
+
+            // Liên kết bên ngoài
+            const embedUrl = formatEmbedUrl(currentRawUrl);
+            urlBadge.textContent = currentRawUrl;
+            urlBadge.title = currentRawUrl;
+            openExtBtn.classList.remove('opacity-50', 'pointer-events-none');
+
+            if (!hintDismissed) {
+                hintBar.classList.remove('hidden');
+                hintBar.classList.add('flex');
+            }
+
+            showLoader();
+            iframe.removeAttribute('srcdoc');
+            iframe.src = embedUrl;
+        }
+
+        // Tự động dọn dẹp observer trước khi tải bài mới hoặc quay về trang chủ
+        function cleanupIframeObservers() {
+            if (iframeResizeObserver) {
+                try { iframeResizeObserver.disconnect(); } catch (e) {}
+                iframeResizeObserver = null;
+            }
+            if (iframeMutationObserver) {
+                try { iframeMutationObserver.disconnect(); } catch (e) {}
+                iframeMutationObserver = null;
+            }
+            iframeHeightTimers.forEach(t => clearTimeout(t));
+            iframeHeightTimers = [];
+            if (iframeMeasureRaf) {
+                cancelAnimationFrame(iframeMeasureRaf);
+                iframeMeasureRaf = null;
+            }
+        }
+
+        // Gắn bộ theo dõi chiều cao nội dung bên trong iframe để trang tự co giãn theo độ dài bài học
+        function attachIframeAutoResize() {
+            cleanupIframeObservers();
+            if (isHomeView) return;
+
+            const iframe = document.getElementById('contentFrame');
+            if (!iframe) return;
+
+            measureAndApplyIframeHeight();
+
+            try {
+                const win = iframe.contentWindow;
+                const doc = iframe.contentDocument || (win && win.document);
+                if (!doc || !doc.body) return;
+
+                const scheduleMeasure = () => {
+                    if (iframeMeasureRaf) cancelAnimationFrame(iframeMeasureRaf);
+                    iframeMeasureRaf = requestAnimationFrame(measureAndApplyIframeHeight);
+                };
+
+                // Theo dõi thay đổi kích thước (chuyển tab, bung nội dung, tải ảnh...)
+                if (typeof ResizeObserver !== 'undefined') {
+                    iframeResizeObserver = new ResizeObserver(scheduleMeasure);
+                    iframeResizeObserver.observe(doc.body);
+                    if (doc.documentElement) iframeResizeObserver.observe(doc.documentElement);
+                }
+
+                // Theo dõi thay đổi DOM trong trang con
+                if (typeof MutationObserver !== 'undefined') {
+                    iframeMutationObserver = new MutationObserver(scheduleMeasure);
+                    iframeMutationObserver.observe(doc.body, {
+                        childList: true,
+                        subtree: true,
+                        attributes: true
+                    });
+                }
+
+                // Đo bổ sung vài nhịp đầu cho font/ảnh/canvas render xong
+                [150, 450, 1000, 2000].forEach(delay => {
+                    iframeHeightTimers.push(setTimeout(measureAndApplyIframeHeight, delay));
+                });
+            } catch (e) {
+                // Trang nguồn khác tên miền (Cross-origin): đặt chiều cao lớn để dễ quan sát khi cuộn qua banner
+                iframe.style.height = Math.max(760, window.innerHeight - 60) + 'px';
+            }
+        }
+
+        function measureAndApplyIframeHeight() {
+            if (isHomeView) return;
+            const iframe = document.getElementById('contentFrame');
+            if (!iframe) return;
+
+            try {
+                const win = iframe.contentWindow;
+                const doc = iframe.contentDocument || (win && win.document);
+                if (!doc || !doc.body) return;
+
+                const body = doc.body;
+                const html = doc.documentElement;
+                const bodyStyle = win.getComputedStyle(body);
+                const padBottom = parseFloat(bodyStyle.paddingBottom) || 0;
+
+                // Tính điểm thấp nhất của các phần tử con trực tiếp trong body
+                // Tránh vòng lặp tăng chiều cao vô hạn nếu trang con dùng min-h-screen (100vh)
+                let maxBottom = 0;
+                const children = body.children;
+                for (let i = 0; i < children.length; i++) {
+                    const child = children[i];
+                    const st = win.getComputedStyle(child);
+                    if (st.display === 'none' || st.position === 'fixed') continue;
+                    const rect = child.getBoundingClientRect();
+                    if (rect.height === 0 && rect.width === 0) continue;
+                    const marginBottom = parseFloat(st.marginBottom) || 0;
+                    const bottom = rect.bottom + win.scrollY + marginBottom;
+                    if (bottom > maxBottom) maxBottom = bottom;
+                }
+
+                let targetH = maxBottom > 0
+                    ? Math.ceil(maxBottom + padBottom + 20)
+                    : Math.max(body.scrollHeight, html ? html.scrollHeight : 0);
+
+                // Nếu nội dung thực vẫn tràn quá chiều cao iframe hiện tại, mở rộng theo scrollHeight
+                const currentH = iframe.clientHeight || 0;
+                const docScrollH = Math.max(body.scrollHeight, html ? html.scrollHeight : 0);
+                if (docScrollH > currentH + 4) {
+                    targetH = Math.max(targetH, docScrollH + 16);
+                }
+
+                const minH = Math.max(580, window.innerHeight - 140);
+                targetH = Math.min(30000, Math.max(minH, targetH));
+
+                if (Math.abs(targetH - currentH) > 4) {
+                    iframe.style.height = targetH + 'px';
+                }
+            } catch (e) {
+                const fallbackH = Math.max(760, window.innerHeight - 60);
+                iframe.style.height = fallbackH + 'px';
+            }
+        }
+
+        // Tự động chuyển đổi YouTube, Google Docs/Slides/Drive sang định dạng nhúng tốt nhất
+        function formatEmbedUrl(rawUrl) {
+            let url = rawUrl.trim();
+            if (!/^https?:\/\//i.test(url)) {
+                url = 'https://' + url;
+            }
+            try {
+                const parsed = new URL(url);
+                const host = parsed.hostname.replace(/^www\./, '');
+
+                // YouTube: watch?v=, youtu.be/, shorts/
+                if (host === 'youtube.com' || host === 'm.youtube.com') {
+                    if (parsed.pathname === '/watch' && parsed.searchParams.get('v')) {
+                        return `https://www.youtube.com/embed/${parsed.searchParams.get('v')}`;
+                    }
+                    if (parsed.pathname.startsWith('/shorts/')) {
+                        const vid = parsed.pathname.split('/')[2];
+                        if (vid) return `https://www.youtube.com/embed/${vid}`;
+                    }
+                }
+                if (host === 'youtu.be') {
+                    const vid = parsed.pathname.replace(/^\//, '').split('/')[0];
+                    if (vid) return `https://www.youtube.com/embed/${vid}`;
+                }
+
+                // Google Docs / Sheets / Slides -> /preview
+                if (host === 'docs.google.com') {
+                    return url.replace(/\/(edit|view)(\?.*)?$/i, '/preview');
+                }
+
+                // Google Drive file -> /preview
+                if (host === 'drive.google.com' && parsed.pathname.includes('/file/d/')) {
+                    return url.replace(/\/(view|edit)(\?.*)?$/i, '/preview');
+                }
+            } catch (e) {}
+            return url;
+        }
+
+        // Tạo nội dung HTML đẹp mắt cho các bài học mẫu nội bộ
+        function getInternalLessonHtml(topic, lesson) {
+            const safeTopic = escapeHtml(topic.title);
+            const safeTitle = escapeHtml(lesson.title);
+            const safeSub = escapeHtml(lesson.subtitle || 'Trang nội dung bài học tích hợp sẵn');
+            const isEmpty = !lesson.url;
+            const pageBg = escapeHtml(theme.pageBg || '#ffffff');
+            const fontFam = theme.fontFamily || "'Be Vietnam Pro', Inter, sans-serif";
+
+            return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Quicksand:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        font-family: ${fontFam};
+        color: #1e293b;
+        background: ${pageBg};
+        padding: 36px 28px;
+        line-height: 1.7;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 12px;
+        border-radius: 9999px;
+        background: #e0f2fe;
+        color: #0369a1;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 14px;
+    }
+    h1 { font-size: 26px; font-weight: 700; color: #0f172a; margin-bottom: 10px; }
+    .sub { font-size: 15px; color: #475569; margin-bottom: 24px; }
+    .card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 20px 22px;
+        margin-bottom: 18px;
+    }
+    .card h2 { font-size: 15px; font-weight: 700; color: #155e7a; margin-bottom: 8px; }
+    .card p, .card li { font-size: 14px; color: #334155; }
+    .card ul { padding-left: 20px; margin-top: 6px; }
+    .card li { margin-bottom: 6px; }
+    .tip {
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        border-radius: 12px;
+        padding: 14px 18px;
+        font-size: 13px;
+        color: #065f46;
+    }
+</style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="badge">${safeTopic} &bull; ${safeTitle}</div>
+        <h1>${safeSub}</h1>
+        <p class="sub">${isEmpty ? 'Nút bấm này hiện chưa được gắn đường dẫn liên kết.' : 'Đây là trang hiển thị mẫu giúp bạn kiểm tra bố cục ngay lập tức. Bạn có thể thay bằng bất kỳ đường dẫn thật nào (Website, Video YouTube, Google Docs, Google Slides, PDF...).'}</p>
+        <div class="card">
+            <h2>Cách gắn liên kết &amp; lưu trực tuyến cho cộng đồng mạng xem</h2>
+            <ul>
+                <li><strong>Bước 1:</strong> Bấm biểu tượng <strong>ổ khóa</strong> ở góc dưới bên phải banner và đăng nhập tài khoản quản trị.</li>
+                <li><strong>Bước 2:</strong> Tại tab <strong>1. Đề mục &amp; Liên kết</strong>, dán đường dẫn thật cho <strong>${safeTitle}</strong> hoặc thêm/xóa bài học mới.</li>
+                <li><strong>Bước 3:</strong> Tại tab <strong>2. Hình ảnh Banner</strong> &amp; tab <strong>3. Giao diện</strong>, tùy chỉnh ảnh banner, màu sắc, phông chữ và ảnh nền nút bấm.</li>
+                <li><strong>Bước 4:</strong> Chuyển sang tab <strong>4. Lưu lên GitHub (Công khai)</strong> để đẩy tệp <code>config.json</code> lên kho lưu trữ GitHub Pages của bạn.</li>
+            </ul>
+        </div>
+        <div class="tip">
+            <strong>Mẹo:</strong> Bạn có thể bấm nút <strong>Thu gọn</strong> trên đầu menu bên trái để mở rộng tối đa diện tích khung hiển thị nội dung khi học tập hoặc trình chiếu.
+        </div>
+    </div>
+</body>
+</html>`;
+        }
+
+        // --- 5. ĐIỀU KHIỂN KHUNG IFRAME (Tải lại, Mở tab mới, Toàn màn hình, Loader) ---
+        function showLoader() {
+            const loader = document.getElementById('iframeLoader');
+            if (!loader) return;
+            loader.classList.remove('hidden');
+            loader.classList.add('flex');
+            clearTimeout(loaderTimeout);
+            loaderTimeout = setTimeout(hideLoader, 6000);
+        }
+
+        function hideLoader() {
+            const loader = document.getElementById('iframeLoader');
+            if (!loader) return;
+            loader.classList.add('hidden');
+            loader.classList.remove('flex');
+            clearTimeout(loaderTimeout);
+        }
+
+        function reloadIframe() {
+            const iframe = document.getElementById('contentFrame');
+            if (!iframe) return;
+            if (!currentRawUrl || currentRawUrl.startsWith('internal:')) {
+                for (const t of topics) {
+                    const l = t.lessons.find(item => item.id === activeLessonId);
+                    if (l) {
+                        selectLesson(t.id, l.id);
+                        break;
+                    }
+                }
+                return;
+            }
+            showLoader();
+            iframe.src = formatEmbedUrl(currentRawUrl);
+            showToast('Đang tải lại nội dung...');
+        }
+
+        function openExternalLink() {
+            if (!currentRawUrl || currentRawUrl.startsWith('internal:')) return;
+            let url = currentRawUrl;
+            if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        function toggleFullscreen() {
+            const pane = document.getElementById('contentPane');
+            if (!pane) return;
+            if (!document.fullscreenElement) {
+                if (pane.requestFullscreen) {
+                    pane.requestFullscreen().catch(() => {
+                        showToast('Trình duyệt không cho phép phóng to toàn màn hình ở chế độ này');
+                    });
+                }
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        }
+
+        function dismissHint() {
+            hintDismissed = true;
+            const hintBar = document.getElementById('iframeHintBar');
+            if (hintBar) {
+                hintBar.classList.add('hidden');
+                hintBar.classList.remove('flex');
+            }
+        }
+
+        // --- 6. QUẢN LÝ ẢNH BANNER (Co giãn chiều dọc theo ảnh, không làm tối) ---
+        function handleBannerFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const maxWidth = 1920;
+                    let width = img.width;
+                    let height = img.height;
+                    if (width > maxWidth) {
+                        height = Math.round((height * maxWidth) / width);
+                        width = maxWidth;
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+
+                    setBannerImage(compressedDataUrl, true);
+                    setUnsavedState(true);
+                    showToast('Đã cập nhật ảnh banner! Hãy vào tab "Lưu lên GitHub" để Xuất bản.');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function applyBannerUrl() {
+            const url = document.getElementById('bannerUrlInput').value.trim();
+            if (!url) {
+                showToast('Vui lòng nhập đường dẫn hình ảnh hợp lệ');
+                return;
+            }
+            setBannerImage(url, true);
+            setUnsavedState(true);
+            showToast('Đã áp dụng ảnh banner! Hãy vào tab "Lưu lên GitHub" để Xuất bản.');
+        }
+
+        function setBannerImage(src, saveToStorage) {
+            bannerSrc = src || '';
+            const header = document.getElementById('bannerHeader');
+            const img = document.getElementById('bannerImage');
+            const placeholder = document.getElementById('bannerPlaceholderText');
+            const modalPreview = document.getElementById('modalBannerPreview');
+            const modalPlaceholder = document.getElementById('modalBannerPlaceholder');
+
+            // Gỡ chiều cao cố định để banner co giãn chiều dọc đúng theo tỷ lệ ảnh
+            if (header) {
+                header.classList.remove('h-[130px]', 'sm:h-[148px]');
+            }
+
+            img.src = bannerSrc;
+            img.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            if (modalPreview && modalPlaceholder) {
+                modalPreview.src = bannerSrc;
+                modalPreview.classList.remove('hidden');
+                modalPlaceholder.classList.add('hidden');
+            }
+
+            if (saveToStorage) {
+                try {
+                    localStorage.setItem('uxui_portal_banner', bannerSrc);
+                } catch (e) {}
+            }
+        }
+
+        function handleBannerError() {
+            resetBanner(true);
+            showToast('Không thể tải ảnh từ đường dẫn này. Đã khôi phục mặc định.');
+        }
+
+        function resetBanner(silent = false) {
+            bannerSrc = '';
+            const header = document.getElementById('bannerHeader');
+            const img = document.getElementById('bannerImage');
+            const placeholder = document.getElementById('bannerPlaceholderText');
+            const modalPreview = document.getElementById('modalBannerPreview');
+            const modalPlaceholder = document.getElementById('modalBannerPlaceholder');
+
+            // Khôi phục chiều cao mặc định khi không có ảnh banner
+            if (header) {
+                header.classList.add('h-[130px]', 'sm:h-[148px]');
+            }
+
+            img.removeAttribute('src');
+            img.classList.add('hidden');
+            placeholder.classList.remove('hidden');
+            if (modalPreview && modalPlaceholder) {
+                modalPreview.removeAttribute('src');
+                modalPreview.classList.add('hidden');
+                modalPlaceholder.classList.remove('hidden');
+            }
+
+            try { localStorage.removeItem('uxui_portal_banner'); } catch (e) {}
+            if (!silent) {
+                setUnsavedState(true);
+                showToast('Đã xóa ảnh banner. Hãy xuất bản lên GitHub để cập nhật cho người xem.');
+            }
+        }
+
+        // --- 6B. QUẢN LÝ GIAO DIỆN (MÀU NỀN, MENU, PHÔNG CHỮ, NÚT BẤM & ẢNH NỀN NÚT) ---
+        function applyTheme(refreshInternalFrame = true) {
+            const fontFam = theme.fontFamily || DEFAULT_THEME.fontFamily;
+            const pageBg = theme.pageBg || DEFAULT_THEME.pageBg;
+            const sidebarBg = theme.sidebarBg || DEFAULT_THEME.sidebarBg;
+            const sidebarText = theme.sidebarText || DEFAULT_THEME.sidebarText;
+
+            // Áp dụng phông chữ và màu nền trang
+            document.body.style.fontFamily = fontFam;
+            document.body.style.backgroundColor = pageBg;
+
+            const contentPane = document.getElementById('contentPane');
+            const contentFrameWrap = document.getElementById('contentFrameWrap');
+            const homeView = document.getElementById('homeView');
+            if (contentPane) contentPane.style.backgroundColor = pageBg;
+            if (contentFrameWrap) contentFrameWrap.style.backgroundColor = pageBg;
+            if (homeView) homeView.style.backgroundColor = pageBg;
+
+            // Áp dụng màu nền và màu chữ menu bên trái
+            const sidebar = document.getElementById('sidebar');
+            const sidebarHeading = document.getElementById('sidebarHeading');
+            const collapseBtn = document.getElementById('desktopCollapseBtn');
+            if (sidebar) sidebar.style.backgroundColor = sidebarBg;
+            if (sidebarHeading) sidebarHeading.style.color = sidebarText;
+            if (collapseBtn) collapseBtn.style.color = sidebarText;
+
+            renderSidebar();
+            renderThemeButtonPreview();
+
+            // Cập nhật lại trang mẫu nội bộ nếu đang mở
+            if (refreshInternalFrame && !isHomeView && (!currentRawUrl || currentRawUrl.startsWith('internal:'))) {
+                for (const t of topics) {
+                    const l = t.lessons.find(item => item.id === activeLessonId);
+                    if (l) {
+                        const iframe = document.getElementById('contentFrame');
+                        if (iframe) iframe.srcdoc = getInternalLessonHtml(t, l);
+                        break;
+                    }
+                }
+            }
+        }
+
+        function persistThemeDraft() {
+            try {
+                localStorage.setItem('uxui_portal_theme', JSON.stringify(theme));
+            } catch (e) {}
+            setUnsavedState(true);
+        }
+
+        function populateThemeForm() {
+            const setPair = (pickerId, textId, val) => {
+                const p = document.getElementById(pickerId);
+                const t = document.getElementById(textId);
+                if (p && /^#[0-9a-fA-F]{6}$/.test(val)) p.value = val;
+                if (t) t.value = val;
+            };
+
+            const fontSelect = document.getElementById('themeFontSelect');
+            if (fontSelect) fontSelect.value = theme.fontFamily || DEFAULT_THEME.fontFamily;
+
+            setPair('themePageBgPicker', 'themePageBgText', theme.pageBg);
+            setPair('themeSidebarBgPicker', 'themeSidebarBgText', theme.sidebarBg);
+            setPair('themeSidebarTextPicker', 'themeSidebarTextText', theme.sidebarText);
+            setPair('themeBtnBgPicker', 'themeBtnBgText', theme.btnBg);
+            setPair('themeBtnActiveBgPicker', 'themeBtnActiveBgText', theme.btnActiveBg);
+            setPair('themeBtnTextPicker', 'themeBtnTextText', theme.btnText);
+
+            const wInput = document.getElementById('themeBtnWidth');
+            const hInput = document.getElementById('themeBtnHeight');
+            if (wInput) wInput.value = theme.btnWidth;
+            if (hInput) hInput.value = theme.btnHeight;
+
+            const fitSelect = document.getElementById('themeBtnImgFit');
+            if (fitSelect) fitSelect.value = theme.btnImgFit || '100% 100%';
+
+            const urlInput = document.getElementById('btnBgUrlInput');
+            if (urlInput) urlInput.value = (theme.btnBgImage && !theme.btnBgImage.startsWith('data:')) ? theme.btnBgImage : '';
+
+            updateBtnModeUI();
+            updateBtnDimensionSpecText();
+            renderThemeButtonPreview();
+        }
+
+        function updateThemeColor(key, value) {
+            const clean = (value || '').trim();
+            if (!clean) return;
+            theme[key] = clean;
+
+            const map = {
+                pageBg: ['themePageBgPicker', 'themePageBgText'],
+                sidebarBg: ['themeSidebarBgPicker', 'themeSidebarBgText'],
+                sidebarText: ['themeSidebarTextPicker', 'themeSidebarTextText'],
+                btnBg: ['themeBtnBgPicker', 'themeBtnBgText'],
+                btnActiveBg: ['themeBtnActiveBgPicker', 'themeBtnActiveBgText'],
+                btnText: ['themeBtnTextPicker', 'themeBtnTextText']
+            };
+            if (map[key]) {
+                const [pickerId, textId] = map[key];
+                const p = document.getElementById(pickerId);
+                const t = document.getElementById(textId);
+                if (p && /^#[0-9a-fA-F]{6}$/.test(clean)) p.value = clean;
+                if (t && t.value !== clean) t.value = clean;
+            }
+
+            applyTheme(true);
+            persistThemeDraft();
+        }
+
+        function updateThemeFont(fontVal) {
+            theme.fontFamily = fontVal || DEFAULT_THEME.fontFamily;
+            applyTheme(true);
+            persistThemeDraft();
+        }
+
+        function setBtnStyleMode(mode) {
+            theme.btnMode = mode === 'image' ? 'image' : 'color';
+            updateBtnModeUI();
+            applyTheme(false);
+            persistThemeDraft();
+        }
+
+        function updateBtnModeUI() {
+            const isImage = theme.btnMode === 'image';
+            const colorBtn = document.getElementById('btnModeColor');
+            const imageBtn = document.getElementById('btnModeImage');
+            const colorPanel = document.getElementById('btnColorControls');
+            const imagePanel = document.getElementById('btnImageControls');
+
+            if (colorBtn && imageBtn) {
+                if (isImage) {
+                    imageBtn.classList.add('bg-white', 'text-banner', 'shadow-sm');
+                    imageBtn.classList.remove('text-slate-600');
+                    colorBtn.classList.remove('bg-white', 'text-banner', 'shadow-sm');
+                    colorBtn.classList.add('text-slate-600');
+                } else {
+                    colorBtn.classList.add('bg-white', 'text-banner', 'shadow-sm');
+                    colorBtn.classList.remove('text-slate-600');
+                    imageBtn.classList.remove('bg-white', 'text-banner', 'shadow-sm');
+                    imageBtn.classList.add('text-slate-600');
+                }
+            }
+            if (colorPanel) colorPanel.classList.toggle('hidden', isImage);
+            if (imagePanel) imagePanel.classList.toggle('hidden', !isImage);
+        }
+
+        function updateBtnDimensions() {
+            const wInput = document.getElementById('themeBtnWidth');
+            const hInput = document.getElementById('themeBtnHeight');
+            let w = Math.round(Number(wInput.value) || 200);
+            let h = Math.round(Number(hInput.value) || 40);
+            w = Math.min(230, Math.max(120, w));
+            h = Math.min(90, Math.max(30, h));
+            wInput.value = w;
+            hInput.value = h;
+
+            theme.btnWidth = w;
+            theme.btnHeight = h;
+            updateBtnDimensionSpecText();
+            applyTheme(false);
+            persistThemeDraft();
+        }
+
+        function updateBtnDimensionSpecText() {
+            const spec = document.getElementById('btnDimensionSpec');
+            if (!spec) return;
+            const w = theme.btnWidth || 200;
+            const h = theme.btnHeight || 40;
+            const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+            const d = gcd(w, h);
+            spec.innerHTML = `<strong>Quy định kích thước ảnh nền nút bấm:</strong> Kích thước nút cố định <strong>${w} × ${h} px</strong> &rarr; Khuyến nghị thiết kế ảnh chuẩn <strong>${w * 2} × ${h * 2} px</strong> (tỷ lệ ${w / d} : ${h / d}, định dạng PNG/JPG) để hiển thị sắc nét, không bị méo hình.`;
+        }
+
+        function updateBtnImgFit(val) {
+            theme.btnImgFit = val || '100% 100%';
+            applyTheme(false);
+            persistThemeDraft();
+        }
+
+        function handleBtnBgFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // Xuất ảnh PNG đúng tỷ lệ 2x kích thước cố định nút để giữ nét & hỗ trợ nền trong suốt
+                    const targetW = (theme.btnWidth || 200) * 2;
+                    const targetH = (theme.btnHeight || 40) * 2;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = targetW;
+                    canvas.height = targetH;
+                    const ctx = canvas.getContext('2d');
+
+                    if (theme.btnImgFit === 'cover') {
+                        const scale = Math.max(targetW / img.width, targetH / img.height);
+                        const drawW = img.width * scale;
+                        const drawH = img.height * scale;
+                        ctx.drawImage(img, (targetW - drawW) / 2, (targetH - drawH) / 2, drawW, drawH);
+                    } else {
+                        ctx.drawImage(img, 0, 0, targetW, targetH);
+                    }
+
+                    theme.btnBgImage = canvas.toDataURL('image/png');
+                    theme.btnMode = 'image';
+                    updateBtnModeUI();
+                    applyTheme(false);
+                    persistThemeDraft();
+                    showToast(`Đã áp dụng ảnh nền nút (${targetW}×${targetH}px)!`);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function applyBtnBgUrl() {
+            const url = document.getElementById('btnBgUrlInput').value.trim();
+            if (!url) {
+                showToast('Vui lòng nhập đường dẫn hình ảnh nền nút hợp lệ');
+                return;
+            }
+            theme.btnBgImage = url;
+            theme.btnMode = 'image';
+            updateBtnModeUI();
+            applyTheme(false);
+            persistThemeDraft();
+            showToast('Đã áp dụng đường dẫn ảnh nền nút bấm!');
+        }
+
+        function clearBtnBgImage() {
+            theme.btnBgImage = '';
+            theme.btnMode = 'color';
+            const urlInput = document.getElementById('btnBgUrlInput');
+            if (urlInput) urlInput.value = '';
+            updateBtnModeUI();
+            applyTheme(false);
+            persistThemeDraft();
+            showToast('Đã xóa ảnh nền nút bấm, chuyển về chế độ màu sắc');
+        }
+
+        function renderThemeButtonPreview() {
+            const stage = document.getElementById('themePreviewStage');
+            const label = document.getElementById('themePreviewLabel');
+            const normalBtn = document.getElementById('previewNormalBtn');
+            const activeBtn = document.getElementById('previewActiveBtn');
+            if (!stage || !normalBtn || !activeBtn) return;
+
+            stage.style.backgroundColor = theme.sidebarBg || DEFAULT_THEME.sidebarBg;
+            stage.style.color = theme.sidebarText || DEFAULT_THEME.sidebarText;
+            if (label) label.style.color = theme.sidebarText || DEFAULT_THEME.sidebarText;
+
+            const w = Math.min(230, Math.max(120, Number(theme.btnWidth) || 200));
+            const h = Math.min(90, Math.max(30, Number(theme.btnHeight) || 40));
+            const useImg = theme.btnMode === 'image' && Boolean(theme.btnBgImage);
+
+            [
+                { el: normalBtn, active: false },
+                { el: activeBtn, active: true }
+            ].forEach(({ el, active }) => {
+                el.style.width = `${w}px`;
+                el.style.height = `${h}px`;
+                el.style.color = theme.btnText || DEFAULT_THEME.btnText;
+                el.style.fontFamily = theme.fontFamily || DEFAULT_THEME.fontFamily;
+                el.style.setProperty('--tw-ring-offset-color', theme.sidebarBg || DEFAULT_THEME.sidebarBg);
+
+                if (useImg) {
+                    el.style.backgroundColor = 'transparent';
+                    el.style.backgroundImage = `url("${theme.btnBgImage.replace(/"/g, '\\"')}")`;
+                    el.style.backgroundSize = theme.btnImgFit || '100% 100%';
+                    el.style.backgroundPosition = 'center';
+                    el.style.backgroundRepeat = 'no-repeat';
+                    el.style.textShadow = '0 1px 2px rgba(0,0,0,0.45)';
+                } else {
+                    el.style.backgroundImage = 'none';
+                    el.style.textShadow = 'none';
+                    el.style.backgroundColor = active
+                        ? (theme.btnActiveBg || DEFAULT_THEME.btnActiveBg)
+                        : (theme.btnBg || DEFAULT_THEME.btnBg);
+                }
+            });
+        }
+
+        function resetDefaultTheme() {
+            theme = { ...DEFAULT_THEME };
+            populateThemeForm();
+            applyTheme(true);
+            persistThemeDraft();
+            showToast('Đã đặt lại giao diện về mặc định');
+        }
+
+        // --- 7. XÁC THỰC QUẢN TRỊ VIÊN & MODAL CẤU HÌNH ---
+        function updateAdminLockUI() {
+            const closedIcon = document.getElementById('lockIconClosed');
+            const openIcon = document.getElementById('lockIconOpen');
+            const lockBtn = document.getElementById('adminLockBtn');
+            const unsavedDot = document.getElementById('unsavedDot');
+
+            if (isAdminAuthenticated) {
+                if (closedIcon) closedIcon.classList.add('hidden');
+                if (openIcon) openIcon.classList.remove('hidden');
+                if (lockBtn) lockBtn.title = 'Quản trị & Xuất bản (Đã đăng nhập)';
+            } else {
+                if (closedIcon) closedIcon.classList.remove('hidden');
+                if (openIcon) openIcon.classList.add('hidden');
+                if (lockBtn) lockBtn.title = 'Quản trị & Xuất bản (Đăng nhập quản trị viên)';
+            }
+
+            if (unsavedDot) {
+                if (hasUnsavedChanges && isAdminAuthenticated) {
+                    unsavedDot.classList.remove('hidden');
+                } else {
+                    unsavedDot.classList.add('hidden');
+                }
+            }
+        }
+
+        function handleAdminButtonClick() {
+            if (isAdminAuthenticated) {
+                openConfigModal('links');
+            } else {
+                openLoginModal();
+            }
+        }
+
+        function openLoginModal() {
+            const modal = document.getElementById('loginModal');
+            const userEl = document.getElementById('loginUsername');
+            const passEl = document.getElementById('loginPassword');
+            const errEl = document.getElementById('loginError');
+
+            if (userEl) userEl.value = '';
+            if (passEl) {
+                passEl.value = '';
+                passEl.type = 'password';
+            }
+            if (errEl) errEl.classList.add('hidden');
+
+            modal.classList.remove('hidden');
+            setTimeout(() => userEl && userEl.focus(), 50);
+        }
+
+        function closeLoginModal() {
+            document.getElementById('loginModal').classList.add('hidden');
+        }
+
+        function togglePasswordVisibility() {
+            const passEl = document.getElementById('loginPassword');
+            if (!passEl) return;
+            passEl.type = passEl.type === 'password' ? 'text' : 'password';
+        }
+
+        function handleAdminLogin(event) {
+            event.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errEl = document.getElementById('loginError');
+
+            if (username === ADMIN_USER && password === ADMIN_PASS) {
+                isAdminAuthenticated = true;
+                try { sessionStorage.setItem('uxui_admin_auth', '1'); } catch (e) {}
+                updateAdminLockUI();
+                closeLoginModal();
+                openConfigModal('links');
+                showToast('Đăng nhập quản trị thành công!');
+            } else {
+                errEl.classList.remove('hidden');
+                document.getElementById('loginPassword').focus();
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminAuthenticated = false;
+            try { sessionStorage.removeItem('uxui_admin_auth'); } catch (e) {}
+            updateAdminLockUI();
+            closeConfigModal();
+            showToast('Đã đăng xuất khỏi chế độ quản trị');
+        }
+
+        function setUnsavedState(unsaved) {
+            hasUnsavedChanges = unsaved;
+            const publishTabDot = document.getElementById('publishTabDot');
+
+            if (unsaved) {
+                if (publishTabDot) publishTabDot.classList.remove('hidden');
+                try { localStorage.setItem('uxui_portal_unsaved', '1'); } catch (e) {}
+            } else {
+                if (publishTabDot) publishTabDot.classList.add('hidden');
+                try { localStorage.removeItem('uxui_portal_unsaved'); } catch (e) {}
+            }
+            updateAdminLockUI();
+        }
+
+        function openConfigModal(tab = 'links') {
+            if (!isAdminAuthenticated) {
+                openLoginModal();
+                return;
+            }
+            document.getElementById('configModal').classList.remove('hidden');
+            renderConfigForm();
+            populateHomeAndFooterForm();
+            populateThemeForm();
+            loadGitHubCredentials();
+            switchConfigTab(tab);
+
+            const bannerUrlInput = document.getElementById('bannerUrlInput');
+            if (bannerUrlInput) {
+                bannerUrlInput.value = (bannerSrc && !bannerSrc.startsWith('data:')) ? bannerSrc : '';
+            }
+        }
+
+        function closeConfigModal() {
+            document.getElementById('configModal').classList.add('hidden');
+            resetConfirmPending = false;
+            const resetBtn = document.getElementById('resetConfirmBtn');
+            if (resetBtn) resetBtn.textContent = 'Khôi phục mặc định';
+        }
+
+        function switchConfigTab(tabName) {
+            if (currentModalTab === 'home') {
+                syncHomeAndFooterFromForm();
+            }
+            currentModalTab = tabName;
+            ['links', 'home', 'banner', 'theme', 'publish'].forEach(t => {
+                const panel = document.getElementById(`tabPanel-${t}`);
+                const btn = document.getElementById(`tabBtn-${t}`);
+                if (!panel || !btn) return;
+                if (t === tabName) {
+                    panel.classList.remove('hidden');
+                    btn.classList.add('border-banner', 'text-banner');
+                    btn.classList.remove('border-transparent', 'text-slate-500');
+                } else {
+                    panel.classList.add('hidden');
+                    btn.classList.remove('border-banner', 'text-banner');
+                    btn.classList.add('border-transparent', 'text-slate-500');
+                }
+            });
+            if (tabName === 'home') {
+                populateHomeAndFooterForm();
+            }
+            if (tabName === 'theme') {
+                populateThemeForm();
+            }
+            if (tabName === 'publish') {
+                syncFormToTopics();
+                syncHomeAndFooterFromForm();
+            }
+        }
+
+        // --- 7B. QUẢN LÝ BIỂU MẪU TRANG CHỦ & CHÂN TRANG ---
+        function populateHomeAndFooterForm() {
+            const setVal = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.value = val ?? '';
+            };
+
+            setVal('homeBadgeInput', homePage.badge);
+            setVal('homeTitleInput', homePage.title);
+            setVal('homeSubtitleInput', homePage.subtitle);
+            setVal('homeContentInput', homePage.content);
+            const quickCheck = document.getElementById('homeShowQuickLinks');
+            if (quickCheck) quickCheck.checked = Boolean(homePage.showQuickLinks);
+
+            renderHomeAnnouncementsEditor();
+
+            setVal('footerOrgInput', footerData.orgName);
+            setVal('footerDescInput', footerData.description);
+            setVal('footerContactInput', footerData.contact);
+            setVal('footerCopyrightInput', footerData.copyright);
+        }
+
+        function renderHomeAnnouncementsEditor() {
+            const container = document.getElementById('homeAnnouncementsEditor');
+            if (!container) return;
+            const list = Array.isArray(homePage.announcements) ? homePage.announcements : [];
+
+            if (list.length === 0) {
+                container.innerHTML = '<p class="text-[11px] text-slate-400 italic">Chưa có mục thông báo nổi bật nào. Bấm "+ Thêm thông báo" để tạo mới.</p>';
+                return;
+            }
+
+            container.innerHTML = list.map((item, idx) => `
+                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                        <div class="sm:col-span-3">
+                            <input type="text" data-ann-idx="${idx}" data-ann-field="date" value="${escapeHtml(item.date || '')}" placeholder="Ngày / Nhãn" class="home-ann-input w-full px-2.5 py-1.5 text-xs rounded-md border border-slate-300 bg-white focus:border-banner outline-none">
+                        </div>
+                        <div class="sm:col-span-8">
+                            <input type="text" data-ann-idx="${idx}" data-ann-field="title" value="${escapeHtml(item.title || '')}" placeholder="Tiêu đề thông báo" class="home-ann-input w-full px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white focus:border-banner outline-none">
+                        </div>
+                        <div class="sm:col-span-1 flex justify-end">
+                            <button type="button" onclick="deleteHomeAnnouncement(${idx})" class="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Xóa thông báo này">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <textarea data-ann-idx="${idx}" data-ann-field="detail" rows="2" placeholder="Nội dung chi tiết của thông báo..." class="home-ann-input w-full px-2.5 py-1.5 text-xs rounded-md border border-slate-300 bg-white focus:border-banner outline-none resize-y">${escapeHtml(item.detail || '')}</textarea>
+                </div>
+            `).join('');
+        }
+
+        function syncHomeAndFooterFromForm() {
+            const getVal = (id, fallback) => {
+                const el = document.getElementById(id);
+                return el ? el.value : fallback;
+            };
+
+            const badgeEl = document.getElementById('homeBadgeInput');
+            if (badgeEl) {
+                homePage.badge = badgeEl.value.trim();
+                homePage.title = getVal('homeTitleInput', homePage.title).trim();
+                homePage.subtitle = getVal('homeSubtitleInput', homePage.subtitle).trim();
+                homePage.content = getVal('homeContentInput', homePage.content);
+                const quickCheck = document.getElementById('homeShowQuickLinks');
+                if (quickCheck) homePage.showQuickLinks = quickCheck.checked;
+
+                const annInputs = document.querySelectorAll('.home-ann-input');
+                if (annInputs.length > 0) {
+                    const updatedAnns = (homePage.announcements || []).map(a => ({ ...a }));
+                    annInputs.forEach(input => {
+                        const idx = Number(input.dataset.annIdx);
+                        const field = input.dataset.annField;
+                        if (updatedAnns[idx]) {
+                            updatedAnns[idx][field] = input.value;
+                        }
+                    });
+                    homePage.announcements = updatedAnns;
+                }
+            }
+
+            const footerOrgEl = document.getElementById('footerOrgInput');
+            if (footerOrgEl) {
+                footerData.orgName = footerOrgEl.value.trim();
+                footerData.description = getVal('footerDescInput', footerData.description).trim();
+                footerData.contact = getVal('footerContactInput', footerData.contact).trim();
+                footerData.copyright = getVal('footerCopyrightInput', footerData.copyright).trim();
+            }
+        }
+
+        function addHomeAnnouncement() {
+            syncHomeAndFooterFromForm();
+            if (!Array.isArray(homePage.announcements)) homePage.announcements = [];
+            homePage.announcements.push({
+                date: new Date().toLocaleDateString('vi-VN'),
+                title: '',
+                detail: ''
+            });
+            renderHomeAnnouncementsEditor();
+            setUnsavedState(true);
+        }
+
+        function deleteHomeAnnouncement(idx) {
+            syncHomeAndFooterFromForm();
+            if (!Array.isArray(homePage.announcements)) return;
+            homePage.announcements.splice(idx, 1);
+            renderHomeAnnouncementsEditor();
+            setUnsavedState(true);
+        }
+
+        function renderConfigForm() {
+            const container = document.getElementById('configFormContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            topics.forEach((topic, tIdx) => {
+                const card = document.createElement('div');
+                card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3';
+
+                const lessonsHtml = topic.lessons.map((lesson, lIdx) => `
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-lg border border-slate-200/80">
+                        <div class="sm:col-span-3">
+                            <input type="text" data-topic="${tIdx}" data-lesson="${lIdx}" data-field="title" value="${escapeHtml(lesson.title)}" placeholder="Tên nút (vd: Bài 1)" class="cfg-input w-full px-2.5 py-1.5 text-xs font-medium rounded-md border border-slate-300 focus:border-banner outline-none">
+                        </div>
+                        <div class="sm:col-span-8">
+                            <input type="text" data-topic="${tIdx}" data-lesson="${lIdx}" data-field="url" value="${escapeHtml(lesson.url)}" placeholder="https://... (Link web, YouTube, Google Docs)" class="cfg-input w-full px-2.5 py-1.5 text-xs rounded-md border border-slate-300 focus:border-banner outline-none">
+                        </div>
+                        <div class="sm:col-span-1 flex justify-end">
+                            <button type="button" onclick="deleteLesson(${tIdx}, ${lIdx})" class="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Xóa bài này">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <input type="text" data-topic="${tIdx}" data-field="topicTitle" value="${escapeHtml(topic.title)}" placeholder="Tên đề mục" class="cfg-topic-input flex-1 px-3 py-1.5 text-sm font-bold text-slate-800 bg-white rounded-lg border border-slate-300 focus:border-banner outline-none">
+                        <button type="button" onclick="addLessonToTopic(${tIdx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer shrink-0">+ Thêm bài</button>
+                        ${topics.length > 1 ? `
+                        <button type="button" onclick="deleteTopic(${tIdx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Xóa đề mục">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>` : ''}
+                    </div>
+                    <div class="space-y-2">${lessonsHtml}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function syncFormToTopics() {
+            document.querySelectorAll('.cfg-topic-input').forEach(input => {
+                const tIdx = Number(input.dataset.topic);
+                if (topics[tIdx]) topics[tIdx].title = input.value.trim() || `Đề mục ${tIdx + 1}`;
+            });
+            document.querySelectorAll('.cfg-input').forEach(input => {
+                const tIdx = Number(input.dataset.topic);
+                const lIdx = Number(input.dataset.lesson);
+                const field = input.dataset.field;
+                if (topics[tIdx] && topics[tIdx].lessons[lIdx]) {
+                    topics[tIdx].lessons[lIdx][field] = input.value.trim();
+                }
+            });
+        }
+
+        function addNewTopic() {
+            syncFormToTopics();
+            const newIdx = topics.length + 1;
+            const id = `topic-${Date.now()}`;
+            topics.push({
+                id,
+                title: `Đề mục ${newIdx}`,
+                isOpen: true,
+                lessons: [
+                    { id: `${id}-l1`, title: 'Bài 1', url: 'https://vi.wikipedia.org/', subtitle: 'Nội dung bài học mới' }
+                ]
+            });
+            renderConfigForm();
+            setUnsavedState(true);
+        }
+
+        function deleteTopic(tIdx) {
+            syncFormToTopics();
+            if (topics.length <= 1) return;
+            topics.splice(tIdx, 1);
+            renderConfigForm();
+            setUnsavedState(true);
+        }
+
+        function addLessonToTopic(tIdx) {
+            syncFormToTopics();
+            const topic = topics[tIdx];
+            const nextNum = topic.lessons.length + 1;
+            topic.lessons.push({
+                id: `${topic.id}-l${Date.now()}`,
+                title: `Bài ${nextNum}`,
+                url: 'https://vi.wikipedia.org/',
+                subtitle: `Nội dung Bài ${nextNum}`
+            });
+            renderConfigForm();
+            setUnsavedState(true);
+        }
+
+        function deleteLesson(tIdx, lIdx) {
+            syncFormToTopics();
+            if (topics[tIdx].lessons.length <= 1) {
+                showToast('Mỗi đề mục cần giữ lại ít nhất 1 bài học');
+                return;
+            }
+            topics[tIdx].lessons.splice(lIdx, 1);
+            renderConfigForm();
+            setUnsavedState(true);
+        }
+
+        function saveDraftChanges(closeAfter = false) {
+            syncFormToTopics();
+            syncHomeAndFooterFromForm();
+            try {
+                localStorage.setItem('uxui_portal_topics', JSON.stringify(topics));
+                localStorage.setItem('uxui_portal_banner', bannerSrc);
+                localStorage.setItem('uxui_portal_theme', JSON.stringify(theme));
+                localStorage.setItem('uxui_portal_home', JSON.stringify(homePage));
+                localStorage.setItem('uxui_portal_footer', JSON.stringify(footerData));
+            } catch (e) {}
+
+            setUnsavedState(true);
+            applyTheme(false);
+            renderFooter();
+            renderSidebar();
+
+            if (isHomeView) {
+                renderHomeView();
+            } else {
+                let found = false;
+                for (const t of topics) {
+                    const l = t.lessons.find(item => item.id === activeLessonId);
+                    if (l) {
+                        selectLesson(t.id, l.id);
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    showHomePage(false);
+                }
+            }
+
+            showToast('Đã lưu bản xem trước! Vào tab "5. Lưu lên GitHub" để công khai.');
+            if (closeAfter) closeConfigModal();
+        }
+
+        function resetDefaultLinks() {
+            const btn = document.getElementById('resetConfirmBtn');
+            if (!resetConfirmPending) {
+                resetConfirmPending = true;
+                btn.textContent = 'Bấm lại để xác nhận khôi phục';
+                setTimeout(() => {
+                    resetConfirmPending = false;
+                    if (btn) btn.textContent = 'Khôi phục mặc định';
+                }, 4000);
+                return;
+            }
+            resetConfirmPending = false;
+            btn.textContent = 'Khôi phục mặc định';
+            topics = JSON.parse(JSON.stringify(DEFAULT_TOPICS));
+            theme = { ...DEFAULT_THEME };
+            homePage = JSON.parse(JSON.stringify(DEFAULT_HOME));
+            footerData = { ...DEFAULT_FOOTER };
+            resetBanner(true);
+            renderConfigForm();
+            populateHomeAndFooterForm();
+            populateThemeForm();
+            saveDraftChanges(false);
+            showToast('Đã khôi phục dữ liệu, trang chủ và giao diện mặc định');
+        }
+
+        // --- 8. TÍCH HỢP GITHUB API & TẢI CONFIG.JSON ---
+        function prefillGitHubInfoFromUrl() {
+            try {
+                const host = window.location.hostname;
+                if (host.endsWith('.github.io')) {
+                    const owner = host.split('.')[0];
+                    const pathParts = window.location.pathname.split('/').filter(Boolean);
+                    const repo = pathParts[0] || `${owner}.github.io`;
+                    if (!localStorage.getItem('uxui_gh_owner')) localStorage.setItem('uxui_gh_owner', owner);
+                    if (!localStorage.getItem('uxui_gh_repo')) localStorage.setItem('uxui_gh_repo', repo);
+                }
+            } catch (e) {}
+        }
+
+        function loadGitHubCredentials() {
+            try {
+                document.getElementById('ghOwner').value = localStorage.getItem('uxui_gh_owner') || '';
+                document.getElementById('ghRepo').value = localStorage.getItem('uxui_gh_repo') || '';
+                document.getElementById('ghBranch').value = localStorage.getItem('uxui_gh_branch') || 'main';
+                document.getElementById('ghToken').value = localStorage.getItem('uxui_gh_token') || '';
+            } catch (e) {}
+        }
+
+        function clearGitHubCredentials() {
+            try {
+                ['uxui_gh_owner', 'uxui_gh_repo', 'uxui_gh_branch', 'uxui_gh_token'].forEach(k => localStorage.removeItem(k));
+            } catch (e) {}
+            loadGitHubCredentials();
+            showToast('Đã xóa thông tin GitHub khỏi trình duyệt này');
+        }
+
+        function buildConfigPayload() {
+            syncFormToTopics();
+            syncHomeAndFooterFromForm();
+            return {
+                updatedAt: new Date().toISOString(),
+                banner: bannerSrc || '',
+                theme: theme,
+                homePage: homePage,
+                footer: footerData,
+                topics: topics
+            };
+        }
+
+        function utf8ToBase64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+        }
+
+        function setPublishStatus(type, message) {
+            const box = document.getElementById('ghPublishStatus');
+            box.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200', 'bg-sky-50', 'text-sky-800', 'border-sky-200');
+            box.classList.add('border');
+            if (type === 'success') {
+                box.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+            } else if (type === 'error') {
+                box.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+            } else {
+                box.classList.add('bg-sky-50', 'text-sky-800', 'border-sky-200');
+            }
+            box.textContent = message;
+        }
+
+        async function publishToGitHub() {
+            const owner = document.getElementById('ghOwner').value.trim();
+            const repo = document.getElementById('ghRepo').value.trim();
+            const branch = document.getElementById('ghBranch').value.trim() || 'main';
+            const token = document.getElementById('ghToken').value.trim();
+
+            if (!owner || !repo || !token) {
+                setPublishStatus('error', 'Vui lòng nhập đầy đủ Tên tài khoản GitHub, Tên Repository và Personal Access Token.');
+                return;
+            }
+
+            try {
+                localStorage.setItem('uxui_gh_owner', owner);
+                localStorage.setItem('uxui_gh_repo', repo);
+                localStorage.setItem('uxui_gh_branch', branch);
+                localStorage.setItem('uxui_gh_token', token);
+            } catch (e) {}
+
+            const btn = document.getElementById('publishGitHubBtn');
+            btn.disabled = true;
+            btn.classList.add('opacity-60', 'pointer-events-none');
+            setPublishStatus('info', 'Đang kết nối GitHub và đẩy dữ liệu config.json lên mạng...');
+
+            try {
+                const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/config.json`;
+                const headers = {
+                    'Authorization': `Bearer ${token}`,
+                    'Accept': 'application/vnd.github+json',
+                    'Content-Type': 'application/json'
+                };
+
+                let existingSha = undefined;
+                const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+                if (getRes.ok) {
+                    const fileInfo = await getRes.json();
+                    existingSha = fileInfo.sha;
+                } else if (getRes.status !== 404) {
+                    const errData = await getRes.json().catch(() => ({}));
+                    throw new Error(errData.message || `Lỗi kiểm tra kho lưu trữ (HTTP ${getRes.status})`);
+                }
+
+                const payload = buildConfigPayload();
+                const jsonString = JSON.stringify(payload, null, 2);
+                const body = {
+                    message: `Cập nhật liên kết, giao diện và banner (${new Date().toLocaleString('vi-VN')})`,
+                    content: utf8ToBase64(jsonString),
+                    branch: branch
+                };
+                if (existingSha) body.sha = existingSha;
+
+                const putRes = await fetch(apiUrl, {
+                    method: 'PUT',
+                    headers,
+                    body: JSON.stringify(body)
+                });
+
+                if (!putRes.ok) {
+                    const errData = await putRes.json().catch(() => ({}));
+                    throw new Error(errData.message || `Không thể ghi tệp lên GitHub (HTTP ${putRes.status})`);
+                }
+
+                try {
+                    localStorage.setItem('uxui_portal_topics', JSON.stringify(topics));
+                    localStorage.setItem('uxui_portal_banner', bannerSrc);
+                    localStorage.setItem('uxui_portal_theme', JSON.stringify(theme));
+                    localStorage.setItem('uxui_portal_home', JSON.stringify(homePage));
+                    localStorage.setItem('uxui_portal_footer', JSON.stringify(footerData));
+                } catch (e) {}
+                setUnsavedState(false);
+                applyTheme(false);
+                renderFooter();
+                if (isHomeView) renderHomeView();
+                renderSidebar();
+
+                setPublishStatus('success', 'Xuất bản thành công lên GitHub! GitHub Pages sẽ tự động cập nhật trong khoảng 30–60 giây để mọi người xem đều thấy thay đổi.');
+                showToast('Đã lưu trực tuyến lên GitHub thành công!');
+            } catch (err) {
+                setPublishStatus('error', `Lỗi xuất bản: ${err.message}. Hãy kiểm tra lại Tên Repo, Nhánh và quyền Contents (Read & Write) của Token.`);
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-60', 'pointer-events-none');
+            }
+        }
+
+        // Tải xuống tệp config.json để tải lên GitHub thủ công
+        function downloadConfigJson() {
+            const payload = buildConfigPayload();
+            const jsonString = JSON.stringify(payload, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'config.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Đã tải tệp config.json về máy!');
+        }
+
+        // Sao chép nội dung JSON vào khay nhớ tạm (tương thích an toàn trong iframe)
+        function copyConfigJson() {
+            const payload = buildConfigPayload();
+            const jsonString = JSON.stringify(payload, null, 2);
+            const textarea = document.createElement('textarea');
+            textarea.value = jsonString;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép nội dung config.json!');
+            } catch (e) {
+                showToast('Không thể sao chép tự động, vui lòng dùng nút Tải file config.json');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // --- 9. ĐIỀU KHIỂN SIDEBAR (THU GỌN DESKTOP & ĐÓNG MỞ MOBILE) ---
+        function toggleDesktopSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const expandBtn = document.getElementById('desktopExpandSidebarBtn');
+            if (!sidebar || !expandBtn) return;
+
+            isDesktopSidebarCollapsed = !isDesktopSidebarCollapsed;
+            if (isDesktopSidebarCollapsed) {
+                sidebar.classList.remove('w-[265px]', 'border-r');
+                sidebar.classList.add('lg:w-0', 'lg:border-r-0', 'lg:opacity-0', 'lg:pointer-events-none', 'lg:overflow-hidden');
+                expandBtn.classList.remove('hidden');
+                expandBtn.classList.add('lg:inline-flex');
+            } else {
+                sidebar.classList.remove('lg:w-0', 'lg:border-r-0', 'lg:opacity-0', 'lg:pointer-events-none', 'lg:overflow-hidden');
+                sidebar.classList.add('w-[265px]', 'border-r');
+                expandBtn.classList.add('hidden');
+                expandBtn.classList.remove('lg:inline-flex');
+            }
+            // Đo lại chiều cao iframe khi chiều rộng khung nội dung thay đổi
+            if (!isHomeView) {
+                setTimeout(measureAndApplyIframeHeight, 320);
+            }
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('mobileBackdrop');
+            const isHidden = sidebar.classList.contains('-translate-x-full');
+            if (isHidden) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                closeMobileSidebar();
+            }
+        }
+
+        function closeMobileSidebar() {
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('mobileBackdrop').classList.add('hidden');
+        }
+
+        // --- 10. TIỆN ÍCH (Toast & Escape HTML) ---
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2600);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeJsAttr(str) {
+            return String(str ?? '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/"/g, '&quot;');
+        }
+
+        // Khởi chạy ứng dụng khi DOM sẵn sàng
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
 </body>
 </html>
