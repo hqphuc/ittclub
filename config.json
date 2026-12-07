@@ -1,0 +1,121 @@
+{
+  "updatedAt": "2026-12-07T11:35:12.420Z",
+  "banner": "https://i.ibb.co/fGM1crXt/banner-01.png",
+  "theme": {
+    "fontFamily": "'Be Vietnam Pro', Inter, sans-serif",
+    "pageBg": "#ffffff",
+    "sidebarBg": "#f1f3f5",
+    "sidebarText": "#0f172a",
+    "btnMode": "image",
+    "btnBg": "#00a651",
+    "btnActiveBg": "#007337",
+    "btnText": "#ffffff",
+    "btnWidth": 200,
+    "btnHeight": 40,
+    "btnBgImage": "",
+    "btnImgFit": "100% 100%"
+  },
+  "homePage": {
+    "badge": "THÔNG BÁO TRANG CHỦ",
+    "title": "Chào mừng đến với Câu lạc bộ Tin Học Trẻ",
+    "subtitle": "Chọn một bài học hoặc bài tập ở danh mục bên trái để bắt đầu khám phá ngay.",
+    "content": "Chào mừng bạn đã ghé thăm trang học tập trực tuyến của ITT club!\n\n• Toàn bộ bài tập, trò chơi và tài liệu được phân chia theo từng đề mục ở menu bên trái.\n• Bấm vào hình ảnh Banner phía trên bất cứ lúc nào để quay lại Trang chủ này.",
+    "announcements": [
+      {
+        "date": "Thông báo mới",
+        "title": "Sẵn sàng trải nghiệm các bài học tương tác",
+        "detail": "Hãy chọn từng bài ở cột menu bên trái hoặc bấm vào danh sách lối tắt bên dưới để mở nội dung."
+      }
+    ],
+    "showQuickLinks": true
+  },
+  "footer": {
+    "orgName": "ITT CLUB - CÂU LẠC BỘ TIN HỌC TRẺ",
+    "description": "Nền tảng chia sẻ bài giảng, bài tập tương tác và tài liệu học tập trực tuyến.",
+    "contact": "Thầy Hồ Quang Phúc - Chủ nhiệm CLB",
+    "copyright": "© 2026 ITT club"
+  },
+  "topics": [
+    {
+      "id": "topic-1",
+      "title": "Bài Tập",
+      "isOpen": true,
+      "lessons": [
+        {
+          "id": "t1-l1",
+          "title": "Hứng kẹo Halloween",
+          "url": "https://hqphuc.github.io/ittclub/halloween01.html",
+          "subtitle": "Tổng quan về Thiết kế UX/UI hiện đại"
+        },
+        {
+          "id": "t1-l2",
+          "title": "Halloween Shooting",
+          "url": "https://hqphuc.github.io/ittclub/halloween02.html",
+          "subtitle": "Thiết kế giao diện người dùng (UI)"
+        },
+        {
+          "id": "t1-l3",
+          "title": "Nhanh tay lẹ mắt",
+          "url": "https://hqphuc.github.io/ittclub/nhanhtaylemat.html",
+          "subtitle": "Trải nghiệm người dùng (UX)"
+        },
+        {
+          "id": "t1-l4",
+          "title": "Đảo sinh tồn",
+          "url": "https://hqphuc.github.io/ittclub/dao-sinh-ton.html",
+          "subtitle": "Hệ thống lưới (Grid) và Bố cục Responsive"
+        },
+        {
+          "id": "t1-l5",
+          "title": "Xây dựng bản đồ",
+          "url": "https://hqphuc.github.io/ittclub/openworld.html",
+          "subtitle": "Màu sắc, Typography & Tương phản"
+        }
+      ]
+    },
+    {
+      "id": "topic-2",
+      "title": "Luyện tập kỹ năng",
+      "isOpen": true,
+      "lessons": [
+        {
+          "id": "t2-l1",
+          "title": "Luyện gõ bàn phím",
+          "url": "https://hqphuc.github.io/ittclub/Luyen-go-ban-phim.html",
+          "subtitle": "Cấu trúc tài liệu với HTML5"
+        },
+        {
+          "id": "t2-l2",
+          "title": "Luyện tập chuột",
+          "url": "https://hqphuc.github.io/ittclub/luyenchuot.html",
+          "subtitle": "Tạo kiểu và bố cục với CSS3"
+        }
+      ]
+    },
+    {
+      "id": "topic-1796641406203",
+      "title": "Giải trí",
+      "isOpen": true,
+      "lessons": [
+        {
+          "id": "topic-1796641406203-l1",
+          "title": "ECOLAND",
+          "url": "https://hqphuc.github.io/ittclub/ecoland.html",
+          "subtitle": "Nội dung bài học mới"
+        },
+        {
+          "id": "topic-1796641406203-l1796641431951",
+          "title": "Tính nhẩm CROSSMATH",
+          "url": "https://hqphuc.github.io/ittclub/crossmath.html",
+          "subtitle": "Nội dung Bài 2"
+        },
+        {
+          "id": "topic-1796641406203-l1796641467374",
+          "title": "Đại chiến muỗi",
+          "url": "https://claude.ai/artifact/YFcgnoPWcUuwsqcVe6XHz4?fbclid=IwY2xjawVkvo1leHRuA2FlbQIxMABwZG9mAWJyaWQRMVFia3lKOGRGaDRFekZFeHhzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfBUXW3QxntqG1rUH3JhQmWY0Tl_7v6VyDSjs7CCM5WITxLWDih9FYVDuRT4E_aem_Uuy-e8GF7lOIc63nU505nA",
+          "subtitle": "Nội dung Bài 3"
+        }
+      ]
+    }
+  ]
+}
