@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T03:34:18.679Z",
+  "updatedAt": "2026-12-08T03:46:54.845Z",
   "banner": "https://i.ibb.co/fGM1crXt/banner-01.png",
   "theme": {
     "fontFamily": "'Be Vietnam Pro', Inter, sans-serif",
@@ -67,7 +67,7 @@
         },
         {
           "id": "t1-l5",
-          "title": "Xây dựng bản đồ",
+          "title": "Bản đồ thế giới mở",
           "url": "https://hqphuc.github.io/ittclub/openworld.html",
           "subtitle": "Màu sắc, Typography & Tương phản"
         }
@@ -100,7 +100,7 @@
         {
           "id": "topic-1796641406203-l1",
           "title": "ECOLAND",
-          "url": "https://hqphuc.github.io/ittclub/ecoland.html",
+          "url": "https://hqphuc.github.io/ittclub/ecoland-readme.html",
           "subtitle": "Nội dung bài học mới"
         },
         {
