@@ -886,6 +886,20 @@
             copyright: '© 2026 Cổng Học Tập Trực Tuyến.'
         };
 
+        // Tự động tách vùng lưu trữ theo từng Repository (vd: "ittclub", "ontap")
+        const REPO_SCOPE = (() => {
+            try {
+                const pathParts = window.location.pathname.split('/').filter(Boolean);
+                if (window.location.hostname.endsWith('.github.io')) {
+                    return (pathParts[0] || 'root').toLowerCase();
+                }
+                return (pathParts.join('_') || 'local').toLowerCase();
+            } catch (e) {
+                return 'default';
+            }
+        })();
+        const sKey = (name) => `${REPO_SCOPE}_${name}`;
+
         // Trạng thái ứng dụng
         let topics = [];
         let bannerSrc = '';
@@ -983,19 +997,19 @@
                 // Bỏ qua nếu chưa có config.json hoặc đang ở chế độ xem thử cục bộ
             }
 
-            // Bước 2: Dùng bản nháp cục bộ (nếu máy quản trị đang sửa) hoặc dữ liệu mặc định
+            // Bước 2: Dùng bản nháp cục bộ (riêng theo từng repo) hoặc dữ liệu mặc định
             if (!loadedFromServer) {
                 try {
-                    const savedTopics = localStorage.getItem('uxui_portal_topics');
-                    const savedTheme = localStorage.getItem('uxui_portal_theme');
-                    const savedHome = localStorage.getItem('uxui_portal_home');
-                    const savedFooter = localStorage.getItem('uxui_portal_footer');
+                    const savedTopics = localStorage.getItem(sKey('uxui_portal_topics'));
+                    const savedTheme = localStorage.getItem(sKey('uxui_portal_theme'));
+                    const savedHome = localStorage.getItem(sKey('uxui_portal_home'));
+                    const savedFooter = localStorage.getItem(sKey('uxui_portal_footer'));
                     topics = savedTopics ? JSON.parse(savedTopics) : JSON.parse(JSON.stringify(DEFAULT_TOPICS));
-                    bannerSrc = localStorage.getItem('uxui_portal_banner') || '';
+                    bannerSrc = localStorage.getItem(sKey('uxui_portal_banner')) || '';
                     theme = savedTheme ? { ...DEFAULT_THEME, ...JSON.parse(savedTheme) } : { ...DEFAULT_THEME };
                     homePage = savedHome ? mergeHomeConfig(JSON.parse(savedHome)) : mergeHomeConfig(null);
                     footerData = savedFooter ? { ...DEFAULT_FOOTER, ...JSON.parse(savedFooter) } : { ...DEFAULT_FOOTER };
-                    if (localStorage.getItem('uxui_portal_unsaved') === '1') {
+                    if (localStorage.getItem(sKey('uxui_portal_unsaved')) === '1') {
                         setUnsavedState(true);
                     }
                 } catch (e) {
@@ -1007,16 +1021,16 @@
                 }
             } else {
                 try {
-                    if (localStorage.getItem('uxui_portal_unsaved') === '1') {
-                        const draftTopics = localStorage.getItem('uxui_portal_topics');
-                        const draftTheme = localStorage.getItem('uxui_portal_theme');
-                        const draftHome = localStorage.getItem('uxui_portal_home');
-                        const draftFooter = localStorage.getItem('uxui_portal_footer');
+                    if (localStorage.getItem(sKey('uxui_portal_unsaved')) === '1') {
+                        const draftTopics = localStorage.getItem(sKey('uxui_portal_topics'));
+                        const draftTheme = localStorage.getItem(sKey('uxui_portal_theme'));
+                        const draftHome = localStorage.getItem(sKey('uxui_portal_home'));
+                        const draftFooter = localStorage.getItem(sKey('uxui_portal_footer'));
                         if (draftTopics) topics = JSON.parse(draftTopics);
                         if (draftTheme) theme = { ...DEFAULT_THEME, ...JSON.parse(draftTheme) };
                         if (draftHome) homePage = mergeHomeConfig(JSON.parse(draftHome));
                         if (draftFooter) footerData = { ...DEFAULT_FOOTER, ...JSON.parse(draftFooter) };
-                        bannerSrc = localStorage.getItem('uxui_portal_banner') || '';
+                        bannerSrc = localStorage.getItem(sKey('uxui_portal_banner')) || '';
                         setUnsavedState(true);
                     }
                 } catch (e) {}
@@ -1587,8 +1601,8 @@
             <ul>
                 <li><strong>Bước 1:</strong> Bấm biểu tượng <strong>ổ khóa</strong> ở góc dưới bên phải banner và đăng nhập tài khoản quản trị.</li>
                 <li><strong>Bước 2:</strong> Tại tab <strong>1. Đề mục &amp; Liên kết</strong>, dán đường dẫn thật cho <strong>${safeTitle}</strong> hoặc thêm/xóa bài học mới.</li>
-                <li><strong>Bước 3:</strong> Tại tab <strong>2. Hình ảnh Banner</strong> &amp; tab <strong>3. Giao diện</strong>, tùy chỉnh ảnh banner, màu sắc, phông chữ và ảnh nền nút bấm.</li>
-                <li><strong>Bước 4:</strong> Chuyển sang tab <strong>4. Lưu lên GitHub (Công khai)</strong> để đẩy tệp <code>config.json</code> lên kho lưu trữ GitHub Pages của bạn.</li>
+                <li><strong>Bước 3:</strong> Tại tab <strong>3. Hình ảnh Banner</strong> &amp; tab <strong>4. Giao diện</strong>, tùy chỉnh ảnh banner, màu sắc, phông chữ và ảnh nền nút bấm.</li>
+                <li><strong>Bước 4:</strong> Chuyển sang tab <strong>5. Lưu lên GitHub</strong> để đẩy tệp <code>config.json</code> lên kho lưu trữ GitHub Pages của bạn.</li>
             </ul>
         </div>
         <div class="tip">
@@ -1733,7 +1747,7 @@
 
             if (saveToStorage) {
                 try {
-                    localStorage.setItem('uxui_portal_banner', bannerSrc);
+                    localStorage.setItem(sKey('uxui_portal_banner'), bannerSrc);
                 } catch (e) {}
             }
         }
@@ -1765,7 +1779,7 @@
                 modalPlaceholder.classList.remove('hidden');
             }
 
-            try { localStorage.removeItem('uxui_portal_banner'); } catch (e) {}
+            try { localStorage.removeItem(sKey('uxui_portal_banner')); } catch (e) {}
             if (!silent) {
                 setUnsavedState(true);
                 showToast('Đã xóa ảnh banner. Hãy xuất bản lên GitHub để cập nhật cho người xem.');
@@ -1816,7 +1830,7 @@
 
         function persistThemeDraft() {
             try {
-                localStorage.setItem('uxui_portal_theme', JSON.stringify(theme));
+                localStorage.setItem(sKey('uxui_portal_theme'), JSON.stringify(theme));
             } catch (e) {}
             setUnsavedState(true);
         }
@@ -2157,10 +2171,10 @@
 
             if (unsaved) {
                 if (publishTabDot) publishTabDot.classList.remove('hidden');
-                try { localStorage.setItem('uxui_portal_unsaved', '1'); } catch (e) {}
+                try { localStorage.setItem(sKey('uxui_portal_unsaved'), '1'); } catch (e) {}
             } else {
                 if (publishTabDot) publishTabDot.classList.add('hidden');
-                try { localStorage.removeItem('uxui_portal_unsaved'); } catch (e) {}
+                try { localStorage.removeItem(sKey('uxui_portal_unsaved')); } catch (e) {}
             }
             updateAdminLockUI();
         }
@@ -2445,11 +2459,11 @@
             syncFormToTopics();
             syncHomeAndFooterFromForm();
             try {
-                localStorage.setItem('uxui_portal_topics', JSON.stringify(topics));
-                localStorage.setItem('uxui_portal_banner', bannerSrc);
-                localStorage.setItem('uxui_portal_theme', JSON.stringify(theme));
-                localStorage.setItem('uxui_portal_home', JSON.stringify(homePage));
-                localStorage.setItem('uxui_portal_footer', JSON.stringify(footerData));
+                localStorage.setItem(sKey('uxui_portal_topics'), JSON.stringify(topics));
+                localStorage.setItem(sKey('uxui_portal_banner'), bannerSrc);
+                localStorage.setItem(sKey('uxui_portal_theme'), JSON.stringify(theme));
+                localStorage.setItem(sKey('uxui_portal_home'), JSON.stringify(homePage));
+                localStorage.setItem(sKey('uxui_portal_footer'), JSON.stringify(footerData));
             } catch (e) {}
 
             setUnsavedState(true);
@@ -2511,24 +2525,24 @@
                     const owner = host.split('.')[0];
                     const pathParts = window.location.pathname.split('/').filter(Boolean);
                     const repo = pathParts[0] || `${owner}.github.io`;
-                    if (!localStorage.getItem('uxui_gh_owner')) localStorage.setItem('uxui_gh_owner', owner);
-                    if (!localStorage.getItem('uxui_gh_repo')) localStorage.setItem('uxui_gh_repo', repo);
+                    localStorage.setItem(sKey('uxui_gh_owner'), owner);
+                    localStorage.setItem(sKey('uxui_gh_repo'), repo);
                 }
             } catch (e) {}
         }
 
         function loadGitHubCredentials() {
             try {
-                document.getElementById('ghOwner').value = localStorage.getItem('uxui_gh_owner') || '';
-                document.getElementById('ghRepo').value = localStorage.getItem('uxui_gh_repo') || '';
-                document.getElementById('ghBranch').value = localStorage.getItem('uxui_gh_branch') || 'main';
+                document.getElementById('ghOwner').value = localStorage.getItem(sKey('uxui_gh_owner')) || '';
+                document.getElementById('ghRepo').value = localStorage.getItem(sKey('uxui_gh_repo')) || '';
+                document.getElementById('ghBranch').value = localStorage.getItem(sKey('uxui_gh_branch')) || 'main';
                 document.getElementById('ghToken').value = localStorage.getItem('uxui_gh_token') || '';
             } catch (e) {}
         }
 
         function clearGitHubCredentials() {
             try {
-                ['uxui_gh_owner', 'uxui_gh_repo', 'uxui_gh_branch', 'uxui_gh_token'].forEach(k => localStorage.removeItem(k));
+                [sKey('uxui_gh_owner'), sKey('uxui_gh_repo'), sKey('uxui_gh_branch'), 'uxui_gh_token'].forEach(k => localStorage.removeItem(k));
             } catch (e) {}
             loadGitHubCredentials();
             showToast('Đã xóa thông tin GitHub khỏi trình duyệt này');
@@ -2582,9 +2596,9 @@
             }
 
             try {
-                localStorage.setItem('uxui_gh_owner', owner);
-                localStorage.setItem('uxui_gh_repo', repo);
-                localStorage.setItem('uxui_gh_branch', branch);
+                localStorage.setItem(sKey('uxui_gh_owner'), owner);
+                localStorage.setItem(sKey('uxui_gh_repo'), repo);
+                localStorage.setItem(sKey('uxui_gh_branch'), branch);
                 localStorage.setItem('uxui_gh_token', token);
             } catch (e) {}
 
@@ -2632,11 +2646,11 @@
                 }
 
                 try {
-                    localStorage.setItem('uxui_portal_topics', JSON.stringify(topics));
-                    localStorage.setItem('uxui_portal_banner', bannerSrc);
-                    localStorage.setItem('uxui_portal_theme', JSON.stringify(theme));
-                    localStorage.setItem('uxui_portal_home', JSON.stringify(homePage));
-                    localStorage.setItem('uxui_portal_footer', JSON.stringify(footerData));
+                    localStorage.setItem(sKey('uxui_portal_topics'), JSON.stringify(topics));
+                    localStorage.setItem(sKey('uxui_portal_banner'), bannerSrc);
+                    localStorage.setItem(sKey('uxui_portal_theme'), JSON.stringify(theme));
+                    localStorage.setItem(sKey('uxui_portal_home'), JSON.stringify(homePage));
+                    localStorage.setItem(sKey('uxui_portal_footer'), JSON.stringify(footerData));
                 } catch (e) {}
                 setUnsavedState(false);
                 applyTheme(false);
