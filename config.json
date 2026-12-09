@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T03:46:54.845Z",
+  "updatedAt": "2026-12-09T09:36:34.652Z",
   "banner": "https://i.ibb.co/fGM1crXt/banner-01.png",
   "theme": {
     "fontFamily": "'Be Vietnam Pro', Inter, sans-serif",
@@ -67,9 +67,27 @@
         },
         {
           "id": "t1-l5",
-          "title": "Bản đồ thế giới mở",
+          "title": "Xây dựng bản đồ",
           "url": "https://hqphuc.github.io/ittclub/openworld.html",
           "subtitle": "Màu sắc, Typography & Tương phản"
+        },
+        {
+          "id": "topic-1-l1796808916290",
+          "title": "Ôn đề cương lớp 3",
+          "url": "https://hqphuc.github.io/ittclub/kiem_tra_3_2026_2027.html",
+          "subtitle": "Nội dung Bài 6"
+        },
+        {
+          "id": "topic-1-l1796808965019",
+          "title": "Ôn đề cương lớp 4",
+          "url": "https://hqphuc.github.io/ittclub/kiem_tra_4_2026_2027.html",
+          "subtitle": "Nội dung Bài 7"
+        },
+        {
+          "id": "topic-1-l1796808978076",
+          "title": "Ôn đề cương lớp 5",
+          "url": "https://hqphuc.github.io/ittclub/kiem_tra_5_2026_2027.html",
+          "subtitle": "Nội dung Bài 8"
         }
       ]
     },
