@@ -886,20 +886,6 @@
             copyright: '© 2026 Cổng Học Tập Trực Tuyến.'
         };
 
-        // Tự động tách vùng lưu trữ theo từng Repository (vd: "ittclub", "ontap")
-        const REPO_SCOPE = (() => {
-            try {
-                const pathParts = window.location.pathname.split('/').filter(Boolean);
-                if (window.location.hostname.endsWith('.github.io')) {
-                    return (pathParts[0] || 'root').toLowerCase();
-                }
-                return (pathParts.join('_') || 'local').toLowerCase();
-            } catch (e) {
-                return 'default';
-            }
-        })();
-        const sKey = (name) => `${REPO_SCOPE}_${name}`;
-
         // Trạng thái ứng dụng
         let topics = [];
         let bannerSrc = '';
@@ -922,6 +908,11 @@
         let iframeMutationObserver = null;
         let iframeHeightTimers = [];
         let iframeMeasureRaf = null;
+        let isApplyingIframeHeight = false;
+        let iframeGrowStreak = 0;
+        let iframeLastGrowTime = 0;
+        let iframeAutoResizeLocked = false;
+        let iframeClickCleanup = null;
 
         // --- 2. KHỞI TẠO ỨNG DỤNG ---
         async function initApp() {
@@ -997,19 +988,19 @@
                 // Bỏ qua nếu chưa có config.json hoặc đang ở chế độ xem thử cục bộ
             }
 
-            // Bước 2: Dùng bản nháp cục bộ (riêng theo từng repo) hoặc dữ liệu mặc định
+            // Bước 2: Dùng bản nháp cục bộ (nếu máy quản trị đang sửa) hoặc dữ liệu mặc định
             if (!loadedFromServer) {
                 try {
-                    const savedTopics = localStorage.getItem(sKey('uxui_portal_topics'));
-                    const savedTheme = localStorage.getItem(sKey('uxui_portal_theme'));
-                    const savedHome = localStorage.getItem(sKey('uxui_portal_home'));
-                    const savedFooter = localStorage.getItem(sKey('uxui_portal_footer'));
+                    const savedTopics = localStorage.getItem('uxui_portal_topics');
+                    const savedTheme = localStorage.getItem('uxui_portal_theme');
+                    const savedHome = localStorage.getItem('uxui_portal_home');
+                    const savedFooter = localStorage.getItem('uxui_portal_footer');
                     topics = savedTopics ? JSON.parse(savedTopics) : JSON.parse(JSON.stringify(DEFAULT_TOPICS));
-                    bannerSrc = localStorage.getItem(sKey('uxui_portal_banner')) || '';
+                    bannerSrc = localStorage.getItem('uxui_portal_banner') || '';
                     theme = savedTheme ? { ...DEFAULT_THEME, ...JSON.parse(savedTheme) } : { ...DEFAULT_THEME };
                     homePage = savedHome ? mergeHomeConfig(JSON.parse(savedHome)) : mergeHomeConfig(null);
                     footerData = savedFooter ? { ...DEFAULT_FOOTER, ...JSON.parse(savedFooter) } : { ...DEFAULT_FOOTER };
-                    if (localStorage.getItem(sKey('uxui_portal_unsaved')) === '1') {
+                    if (localStorage.getItem('uxui_portal_unsaved') === '1') {
                         setUnsavedState(true);
                     }
                 } catch (e) {
@@ -1021,16 +1012,16 @@
                 }
             } else {
                 try {
-                    if (localStorage.getItem(sKey('uxui_portal_unsaved')) === '1') {
-                        const draftTopics = localStorage.getItem(sKey('uxui_portal_topics'));
-                        const draftTheme = localStorage.getItem(sKey('uxui_portal_theme'));
-                        const draftHome = localStorage.getItem(sKey('uxui_portal_home'));
-                        const draftFooter = localStorage.getItem(sKey('uxui_portal_footer'));
+                    if (localStorage.getItem('uxui_portal_unsaved') === '1') {
+                        const draftTopics = localStorage.getItem('uxui_portal_topics');
+                        const draftTheme = localStorage.getItem('uxui_portal_theme');
+                        const draftHome = localStorage.getItem('uxui_portal_home');
+                        const draftFooter = localStorage.getItem('uxui_portal_footer');
                         if (draftTopics) topics = JSON.parse(draftTopics);
                         if (draftTheme) theme = { ...DEFAULT_THEME, ...JSON.parse(draftTheme) };
                         if (draftHome) homePage = mergeHomeConfig(JSON.parse(draftHome));
                         if (draftFooter) footerData = { ...DEFAULT_FOOTER, ...JSON.parse(draftFooter) };
-                        bannerSrc = localStorage.getItem(sKey('uxui_portal_banner')) || '';
+                        bannerSrc = localStorage.getItem('uxui_portal_banner') || '';
                         setUnsavedState(true);
                     }
                 } catch (e) {}
@@ -1341,6 +1332,13 @@
             // Đặt chiều cao khởi tạo rộng rãi trước khi đo kích thước thực của nội dung
             iframe.style.height = Math.max(660, window.innerHeight - 96) + 'px';
 
+            // Nếu đang cuộn sâu ở bài cũ, tự cuộn gọn về đầu khung nội dung của bài mới
+            const bannerHeader = document.getElementById('bannerHeader');
+            const bannerH = bannerHeader ? bannerHeader.offsetHeight : 0;
+            if (window.scrollY > bannerH + 40) {
+                window.scrollTo({ top: bannerH, behavior: 'smooth' });
+            }
+
             // Nếu chưa gán liên kết hoặc là trang mẫu nội bộ (internal:)
             if (!currentRawUrl || currentRawUrl.startsWith('internal:')) {
                 urlBadge.textContent = currentRawUrl ? 'Bài học mẫu tích hợp' : 'Chưa gán liên kết';
@@ -1385,15 +1383,96 @@
                 try { iframeMutationObserver.disconnect(); } catch (e) {}
                 iframeMutationObserver = null;
             }
+            if (typeof iframeClickCleanup === 'function') {
+                try { iframeClickCleanup(); } catch (e) {}
+                iframeClickCleanup = null;
+            }
             iframeHeightTimers.forEach(t => clearTimeout(t));
             iframeHeightTimers = [];
             if (iframeMeasureRaf) {
                 cancelAnimationFrame(iframeMeasureRaf);
                 iframeMeasureRaf = null;
             }
+            isApplyingIframeHeight = false;
+            iframeGrowStreak = 0;
+            iframeLastGrowTime = 0;
+            iframeAutoResizeLocked = false;
         }
 
-        // Gắn bộ theo dõi chiều cao nội dung bên trong iframe để trang tự co giãn theo độ dài bài học
+        // Kiểm tra xem trang con có phải là trò chơi khóa cứng toàn khung (overflow: hidden + canvas) hay không
+        function isFixedViewportIframePage(win, doc) {
+            try {
+                const bodyStyle = win.getComputedStyle(doc.body);
+                const htmlStyle = win.getComputedStyle(doc.documentElement);
+                const hasLargeCanvas = Array.from(doc.querySelectorAll('canvas')).some(c => {
+                    const r = c.getBoundingClientRect();
+                    return r.height >= 360 && r.width >= 360;
+                });
+                if (bodyStyle.overflowY === 'hidden' && (htmlStyle.overflowY === 'hidden' || hasLargeCanvas)) {
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        // Vô hiệu hóa bẫy min-height: 100vh / min-h-screen bên trong trang con để tránh vòng lặp kéo dài vô hạn
+        function neutralizeIframeViewportTrap(win, doc) {
+            try {
+                if (!doc.getElementById('itt-iframe-layout-fix')) {
+                    const styleEl = doc.createElement('style');
+                    styleEl.id = 'itt-iframe-layout-fix';
+                    styleEl.textContent = `
+                        html, body {
+                            height: auto !important;
+                            min-height: 0 !important;
+                        }
+                        .min-h-screen, .min-h-dvh, .min-h-svh, .min-h-lvh {
+                            min-height: 0 !important;
+                        }
+                    `;
+                    (doc.head || doc.documentElement).appendChild(styleEl);
+                }
+
+                // Kiểm tra các khung bao cấp đầu dùng CSS tùy chỉnh min-height: 100vh (không qua class Tailwind)
+                const vh = win.innerHeight || 0;
+                if (vh < 200) return;
+
+                const candidates = [];
+                Array.from(doc.body.children).forEach(el => {
+                    candidates.push(el);
+                    if (el.id === 'root' || el.id === 'app' || el.tagName === 'MAIN') {
+                        Array.from(el.children).forEach(sub => candidates.push(sub));
+                    }
+                });
+
+                candidates.forEach(el => {
+                    if (!el || el.dataset.ittVhFixed === '1') return;
+                    const tag = el.tagName;
+                    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'CANVAS' || tag === 'SVG' || tag === 'IFRAME') return;
+
+                    const st = win.getComputedStyle(el);
+                    if (st.display === 'none' || st.position === 'fixed') return;
+
+                    const minH = parseFloat(st.minHeight) || 0;
+                    if (minH >= vh - 4) {
+                        el.style.setProperty('min-height', '0px', 'important');
+                        el.dataset.ittVhFixed = '1';
+                    }
+
+                    const exactH = parseFloat(st.height) || 0;
+                    if (
+                        exactH >= vh - 4 &&
+                        st.overflowY === 'visible' &&
+                        !el.querySelector('canvas')
+                    ) {
+                        el.style.setProperty('height', 'auto', 'important');
+                        el.dataset.ittVhFixed = '1';
+                    }
+                });
+            } catch (e) {}
+        }
+
+        // Gắn bộ theo dõi chiều cao nội dung bên trong iframe để trang tự co giãn an toàn, không trượt lặp
         function attachIframeAutoResize() {
             cleanupIframeObservers();
             if (isHomeView) return;
@@ -1401,47 +1480,74 @@
             const iframe = document.getElementById('contentFrame');
             if (!iframe) return;
 
-            measureAndApplyIframeHeight();
-
             try {
                 const win = iframe.contentWindow;
                 const doc = iframe.contentDocument || (win && win.document);
                 if (!doc || !doc.body) return;
 
+                // Nếu là game khóa khung nhìn cố định, giữ chiều cao ổn định và không ép co giãn
+                if (isFixedViewportIframePage(win, doc)) {
+                    iframeAutoResizeLocked = true;
+                    iframe.style.height = Math.max(680, window.innerHeight - 64) + 'px';
+                    return;
+                }
+
+                neutralizeIframeViewportTrap(win, doc);
+                measureAndApplyIframeHeight();
+
                 const scheduleMeasure = () => {
+                    if (isApplyingIframeHeight || iframeAutoResizeLocked || isHomeView) return;
                     if (iframeMeasureRaf) cancelAnimationFrame(iframeMeasureRaf);
                     iframeMeasureRaf = requestAnimationFrame(measureAndApplyIframeHeight);
                 };
 
-                // Theo dõi thay đổi kích thước (chuyển tab, bung nội dung, tải ảnh...)
+                // Chỉ theo dõi doc.body (không theo dõi doc.documentElement để tránh tự kích hoạt vòng lặp)
                 if (typeof ResizeObserver !== 'undefined') {
                     iframeResizeObserver = new ResizeObserver(scheduleMeasure);
                     iframeResizeObserver.observe(doc.body);
-                    if (doc.documentElement) iframeResizeObserver.observe(doc.documentElement);
                 }
 
-                // Theo dõi thay đổi DOM trong trang con
+                // Theo dõi chuyển màn hình / bung câu hỏi / hiển thị đáp án (bỏ qua style để không lặp)
                 if (typeof MutationObserver !== 'undefined') {
-                    iframeMutationObserver = new MutationObserver(scheduleMeasure);
+                    iframeMutationObserver = new MutationObserver(() => {
+                        if (iframeAutoResizeLocked || isHomeView) return;
+                        neutralizeIframeViewportTrap(win, doc);
+                        scheduleMeasure();
+                    });
                     iframeMutationObserver.observe(doc.body, {
                         childList: true,
                         subtree: true,
-                        attributes: true
+                        attributeFilter: ['class', 'hidden']
                     });
                 }
 
-                // Đo bổ sung vài nhịp đầu cho font/ảnh/canvas render xong
-                [150, 450, 1000, 2000].forEach(delay => {
-                    iframeHeightTimers.push(setTimeout(measureAndApplyIframeHeight, delay));
+                // Khi học sinh bấm nút tương tác bên trong bài ôn tập, đo lại chiều cao sau nhịp render
+                const onChildInteract = () => {
+                    if (iframeAutoResizeLocked || isHomeView) return;
+                    iframeHeightTimers.push(setTimeout(() => {
+                        neutralizeIframeViewportTrap(win, doc);
+                        measureAndApplyIframeHeight();
+                    }, 120));
+                };
+                doc.addEventListener('click', onChildInteract, true);
+                iframeClickCleanup = () => doc.removeEventListener('click', onChildInteract, true);
+
+                // Đo bổ sung vài nhịp đầu cho font chữ / hình ảnh hiển thị xong
+                [150, 500, 1200].forEach(delay => {
+                    iframeHeightTimers.push(setTimeout(() => {
+                        if (iframeAutoResizeLocked || isHomeView) return;
+                        neutralizeIframeViewportTrap(win, doc);
+                        measureAndApplyIframeHeight();
+                    }, delay));
                 });
             } catch (e) {
-                // Trang nguồn khác tên miền (Cross-origin): đặt chiều cao lớn để dễ quan sát khi cuộn qua banner
+                // Trang nguồn khác tên miền (Cross-origin): đặt chiều cao lớn để dễ quan sát
                 iframe.style.height = Math.max(760, window.innerHeight - 60) + 'px';
             }
         }
 
         function measureAndApplyIframeHeight() {
-            if (isHomeView) return;
+            if (isHomeView || isApplyingIframeHeight || iframeAutoResizeLocked) return;
             const iframe = document.getElementById('contentFrame');
             if (!iframe) return;
 
@@ -1451,16 +1557,17 @@
                 if (!doc || !doc.body) return;
 
                 const body = doc.body;
-                const html = doc.documentElement;
                 const bodyStyle = win.getComputedStyle(body);
                 const padBottom = parseFloat(bodyStyle.paddingBottom) || 0;
+                const currentH = iframe.clientHeight || 0;
 
-                // Tính điểm thấp nhất của các phần tử con trực tiếp trong body
-                // Tránh vòng lặp tăng chiều cao vô hạn nếu trang con dùng min-h-screen (100vh)
+                // Tính chiều cao thực của nội dung bên trong body (không dùng html.scrollHeight vì luôn >= chiều cao iframe)
                 let maxBottom = 0;
                 const children = body.children;
                 for (let i = 0; i < children.length; i++) {
                     const child = children[i];
+                    const tag = child.tagName;
+                    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK') continue;
                     const st = win.getComputedStyle(child);
                     if (st.display === 'none' || st.position === 'fixed') continue;
                     const rect = child.getBoundingClientRect();
@@ -1470,23 +1577,54 @@
                     if (bottom > maxBottom) maxBottom = bottom;
                 }
 
-                let targetH = maxBottom > 0
-                    ? Math.ceil(maxBottom + padBottom + 20)
-                    : Math.max(body.scrollHeight, html ? html.scrollHeight : 0);
+                const bodyRectH = Math.ceil(body.getBoundingClientRect().height);
+                const bodyScrollH = Math.ceil(body.scrollHeight);
+                const contentH = Math.max(
+                    bodyRectH,
+                    bodyScrollH,
+                    maxBottom > 0 ? Math.ceil(maxBottom + padBottom) : 0
+                );
 
-                // Nếu nội dung thực vẫn tràn quá chiều cao iframe hiện tại, mở rộng theo scrollHeight
-                const currentH = iframe.clientHeight || 0;
-                const docScrollH = Math.max(body.scrollHeight, html ? html.scrollHeight : 0);
-                if (docScrollH > currentH + 4) {
-                    targetH = Math.max(targetH, docScrollH + 16);
+                const minH = Math.max(620, window.innerHeight - 130);
+                let targetH = Math.min(25000, Math.max(minH, contentH + 16));
+
+                if (Math.abs(targetH - currentH) <= 6) {
+                    return;
                 }
 
-                const minH = Math.max(580, window.innerHeight - 140);
-                targetH = Math.min(30000, Math.max(minH, targetH));
+                // Cơ chế ngắt vòng lặp an toàn: nếu chiều cao vẫn tăng liên tục bất thường, khóa ngay ở mức dễ thao tác
+                const now = Date.now();
+                if (targetH > currentH) {
+                    if (now - iframeLastGrowTime < 800) {
+                        iframeGrowStreak++;
+                    } else {
+                        iframeGrowStreak = 1;
+                    }
+                    iframeLastGrowTime = now;
 
-                if (Math.abs(targetH - currentH) > 4) {
-                    iframe.style.height = targetH + 'px';
+                    if (iframeGrowStreak >= 6) {
+                        iframeAutoResizeLocked = true;
+                        isApplyingIframeHeight = true;
+                        iframe.style.height = Math.max(720, window.innerHeight - 64) + 'px';
+                        requestAnimationFrame(() => {
+                            requestAnimationFrame(() => {
+                                isApplyingIframeHeight = false;
+                            });
+                        });
+                        return;
+                    }
+                } else {
+                    iframeGrowStreak = 0;
                 }
+
+                // Tạm khóa cờ đo trong 2 nhịp khung hình để ResizeObserver không tự kích hoạt lại
+                isApplyingIframeHeight = true;
+                iframe.style.height = targetH + 'px';
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        isApplyingIframeHeight = false;
+                    });
+                });
             } catch (e) {
                 const fallbackH = Math.max(760, window.innerHeight - 60);
                 iframe.style.height = fallbackH + 'px';
@@ -1601,8 +1739,8 @@
             <ul>
                 <li><strong>Bước 1:</strong> Bấm biểu tượng <strong>ổ khóa</strong> ở góc dưới bên phải banner và đăng nhập tài khoản quản trị.</li>
                 <li><strong>Bước 2:</strong> Tại tab <strong>1. Đề mục &amp; Liên kết</strong>, dán đường dẫn thật cho <strong>${safeTitle}</strong> hoặc thêm/xóa bài học mới.</li>
-                <li><strong>Bước 3:</strong> Tại tab <strong>3. Hình ảnh Banner</strong> &amp; tab <strong>4. Giao diện</strong>, tùy chỉnh ảnh banner, màu sắc, phông chữ và ảnh nền nút bấm.</li>
-                <li><strong>Bước 4:</strong> Chuyển sang tab <strong>5. Lưu lên GitHub</strong> để đẩy tệp <code>config.json</code> lên kho lưu trữ GitHub Pages của bạn.</li>
+                <li><strong>Bước 3:</strong> Tại tab <strong>2. Hình ảnh Banner</strong> &amp; tab <strong>3. Giao diện</strong>, tùy chỉnh ảnh banner, màu sắc, phông chữ và ảnh nền nút bấm.</li>
+                <li><strong>Bước 4:</strong> Chuyển sang tab <strong>4. Lưu lên GitHub (Công khai)</strong> để đẩy tệp <code>config.json</code> lên kho lưu trữ GitHub Pages của bạn.</li>
             </ul>
         </div>
         <div class="tip">
@@ -1747,7 +1885,7 @@
 
             if (saveToStorage) {
                 try {
-                    localStorage.setItem(sKey('uxui_portal_banner'), bannerSrc);
+                    localStorage.setItem('uxui_portal_banner', bannerSrc);
                 } catch (e) {}
             }
         }
@@ -1779,7 +1917,7 @@
                 modalPlaceholder.classList.remove('hidden');
             }
 
-            try { localStorage.removeItem(sKey('uxui_portal_banner')); } catch (e) {}
+            try { localStorage.removeItem('uxui_portal_banner'); } catch (e) {}
             if (!silent) {
                 setUnsavedState(true);
                 showToast('Đã xóa ảnh banner. Hãy xuất bản lên GitHub để cập nhật cho người xem.');
@@ -1830,7 +1968,7 @@
 
         function persistThemeDraft() {
             try {
-                localStorage.setItem(sKey('uxui_portal_theme'), JSON.stringify(theme));
+                localStorage.setItem('uxui_portal_theme', JSON.stringify(theme));
             } catch (e) {}
             setUnsavedState(true);
         }
@@ -2171,10 +2309,10 @@
 
             if (unsaved) {
                 if (publishTabDot) publishTabDot.classList.remove('hidden');
-                try { localStorage.setItem(sKey('uxui_portal_unsaved'), '1'); } catch (e) {}
+                try { localStorage.setItem('uxui_portal_unsaved', '1'); } catch (e) {}
             } else {
                 if (publishTabDot) publishTabDot.classList.add('hidden');
-                try { localStorage.removeItem(sKey('uxui_portal_unsaved')); } catch (e) {}
+                try { localStorage.removeItem('uxui_portal_unsaved'); } catch (e) {}
             }
             updateAdminLockUI();
         }
@@ -2459,11 +2597,11 @@
             syncFormToTopics();
             syncHomeAndFooterFromForm();
             try {
-                localStorage.setItem(sKey('uxui_portal_topics'), JSON.stringify(topics));
-                localStorage.setItem(sKey('uxui_portal_banner'), bannerSrc);
-                localStorage.setItem(sKey('uxui_portal_theme'), JSON.stringify(theme));
-                localStorage.setItem(sKey('uxui_portal_home'), JSON.stringify(homePage));
-                localStorage.setItem(sKey('uxui_portal_footer'), JSON.stringify(footerData));
+                localStorage.setItem('uxui_portal_topics', JSON.stringify(topics));
+                localStorage.setItem('uxui_portal_banner', bannerSrc);
+                localStorage.setItem('uxui_portal_theme', JSON.stringify(theme));
+                localStorage.setItem('uxui_portal_home', JSON.stringify(homePage));
+                localStorage.setItem('uxui_portal_footer', JSON.stringify(footerData));
             } catch (e) {}
 
             setUnsavedState(true);
@@ -2525,24 +2663,24 @@
                     const owner = host.split('.')[0];
                     const pathParts = window.location.pathname.split('/').filter(Boolean);
                     const repo = pathParts[0] || `${owner}.github.io`;
-                    localStorage.setItem(sKey('uxui_gh_owner'), owner);
-                    localStorage.setItem(sKey('uxui_gh_repo'), repo);
+                    if (!localStorage.getItem('uxui_gh_owner')) localStorage.setItem('uxui_gh_owner', owner);
+                    if (!localStorage.getItem('uxui_gh_repo')) localStorage.setItem('uxui_gh_repo', repo);
                 }
             } catch (e) {}
         }
 
         function loadGitHubCredentials() {
             try {
-                document.getElementById('ghOwner').value = localStorage.getItem(sKey('uxui_gh_owner')) || '';
-                document.getElementById('ghRepo').value = localStorage.getItem(sKey('uxui_gh_repo')) || '';
-                document.getElementById('ghBranch').value = localStorage.getItem(sKey('uxui_gh_branch')) || 'main';
+                document.getElementById('ghOwner').value = localStorage.getItem('uxui_gh_owner') || '';
+                document.getElementById('ghRepo').value = localStorage.getItem('uxui_gh_repo') || '';
+                document.getElementById('ghBranch').value = localStorage.getItem('uxui_gh_branch') || 'main';
                 document.getElementById('ghToken').value = localStorage.getItem('uxui_gh_token') || '';
             } catch (e) {}
         }
 
         function clearGitHubCredentials() {
             try {
-                [sKey('uxui_gh_owner'), sKey('uxui_gh_repo'), sKey('uxui_gh_branch'), 'uxui_gh_token'].forEach(k => localStorage.removeItem(k));
+                ['uxui_gh_owner', 'uxui_gh_repo', 'uxui_gh_branch', 'uxui_gh_token'].forEach(k => localStorage.removeItem(k));
             } catch (e) {}
             loadGitHubCredentials();
             showToast('Đã xóa thông tin GitHub khỏi trình duyệt này');
@@ -2596,9 +2734,9 @@
             }
 
             try {
-                localStorage.setItem(sKey('uxui_gh_owner'), owner);
-                localStorage.setItem(sKey('uxui_gh_repo'), repo);
-                localStorage.setItem(sKey('uxui_gh_branch'), branch);
+                localStorage.setItem('uxui_gh_owner', owner);
+                localStorage.setItem('uxui_gh_repo', repo);
+                localStorage.setItem('uxui_gh_branch', branch);
                 localStorage.setItem('uxui_gh_token', token);
             } catch (e) {}
 
@@ -2646,11 +2784,11 @@
                 }
 
                 try {
-                    localStorage.setItem(sKey('uxui_portal_topics'), JSON.stringify(topics));
-                    localStorage.setItem(sKey('uxui_portal_banner'), bannerSrc);
-                    localStorage.setItem(sKey('uxui_portal_theme'), JSON.stringify(theme));
-                    localStorage.setItem(sKey('uxui_portal_home'), JSON.stringify(homePage));
-                    localStorage.setItem(sKey('uxui_portal_footer'), JSON.stringify(footerData));
+                    localStorage.setItem('uxui_portal_topics', JSON.stringify(topics));
+                    localStorage.setItem('uxui_portal_banner', bannerSrc);
+                    localStorage.setItem('uxui_portal_theme', JSON.stringify(theme));
+                    localStorage.setItem('uxui_portal_home', JSON.stringify(homePage));
+                    localStorage.setItem('uxui_portal_footer', JSON.stringify(footerData));
                 } catch (e) {}
                 setUnsavedState(false);
                 applyTheme(false);
