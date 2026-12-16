@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T09:36:34.652Z",
+  "updatedAt": "2026-12-16T10:32:17.815Z",
   "banner": "https://i.ibb.co/fGM1crXt/banner-01.png",
   "theme": {
     "fontFamily": "'Be Vietnam Pro', Inter, sans-serif",
@@ -132,6 +132,12 @@
           "title": "Đại chiến muỗi",
           "url": "https://hqphuc.github.io/ittclub/daichienmuoi.html",
           "subtitle": "Nội dung Bài 3"
+        },
+        {
+          "id": "topic-1796641406203-l1797415610461",
+          "title": "Tidewright",
+          "url": "https://hqphuc.github.io/tidewright/readme.html",
+          "subtitle": "Nội dung Bài 4"
         }
       ]
     }
