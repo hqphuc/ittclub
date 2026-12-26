@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T10:32:17.815Z",
+  "updatedAt": "2026-12-26T00:38:15.715Z",
   "banner": "https://i.ibb.co/fGM1crXt/banner-01.png",
   "theme": {
     "fontFamily": "'Be Vietnam Pro', Inter, sans-serif",
@@ -88,6 +88,12 @@
           "title": "Ôn đề cương lớp 5",
           "url": "https://hqphuc.github.io/ittclub/kiem_tra_5_2026_2027.html",
           "subtitle": "Nội dung Bài 8"
+        },
+        {
+          "id": "topic-1-l1798245445379",
+          "title": "Nấu bánh chưng",
+          "url": "https://hqphuc.github.io/ittclub/nau-banh-chung.html",
+          "subtitle": "Nội dung Bài 9"
         }
       ]
     },
